@@ -32,6 +32,7 @@ Free browser games. One account for every game — no downloads, just play.
 
 ## Latest updates
 
+- **2026-11-28** — Everything now saves to your account: backgrounds, theme color, Dark/Light mode, Settings, City Pursuit garage and mode, Clicker Simulator progress, Bloxcraft worlds, Meteor notes and to-dos — sign in on any device and they're all there. (Mining Simulator progress already saved to accounts.) Games still keep a copy on the device, and the two copies sync automatically, newest wins
 - **2026-11-28** — Sign-in now works inside the Squarespace Portal page: some browsers block the sign-in cookie inside an embedded page, so Arqade also keeps a session token on the device and sends it with each request, and the sign-in form asks the browser to allow its cookie there. Once Dylan signs in inside the Portal page, his tags and the admin panel show there like everywhere else
 - **2026-11-28** — Safety fix: Delete ALL accounts is now owner-only everywhere (the button only shows for the owner, and the server refuses it for everyone else — before, any player with an admin/mod/dev tag could have wiped every account)
 - **2026-11-28** — Sign-in is now an exact copy of Squarespace's Create Account form: First Name + Last Name side by side, Email, Create Password + Re-type Password, underline fields, no labels or helper text — and clicking Play Now as a guest pops that form up immediately on the portal, then takes you straight into the game you tapped. No username field anymore: your account signs in with its email and the server makes a username from it
