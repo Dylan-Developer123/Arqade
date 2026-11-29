@@ -1,5 +1,64 @@
 // Arqade shared admin panel — appears on every game page for admin-tagged accounts.
 // All powers are enforced server-side by POST /api/admin; this is just the UI.
+// ---- Embed sign-in support (Squarespace Portal page) ----
+// Inside a cross-site iframe some browsers (Safari especially) block the session
+// cookie, so signing in there appeared to do nothing and the tags / admin panel
+// never showed. Two helpers fix it: (1) on a tap, ask the browser for storage
+// access (Storage Access API), which unblocks the cookie; (2) keep the session
+// token the server returns at sign-in and send it as an Authorization header on
+// API calls, so sign-in works even while the cookie is blocked.
+var ARQ_EMBEDDED = false;
+try { ARQ_EMBEDDED = window.self !== window.top; } catch (e) { ARQ_EMBEDDED = true; }
+var arqMemToken = '';
+function arqGetToken() {
+  if (arqMemToken) return arqMemToken;
+  try { return localStorage.getItem('arq_sess') || ''; } catch (e) { return ''; }
+}
+function arqSetToken(t) {
+  arqMemToken = t || '';
+  try { if (t) localStorage.setItem('arq_sess', t); else localStorage.removeItem('arq_sess'); } catch (e) {}
+}
+var arqSATries = 0;
+function arqStorageAccess() {
+  try {
+    if (!ARQ_EMBEDDED || !document.requestStorageAccess || arqSATries >= 3) return;
+    arqSATries += 1;
+    var p = document.requestStorageAccess();
+    if (p && p.catch) p.catch(function () {});
+  } catch (e) {}
+}
+(function () {
+  var origFetch = window.fetch;
+  if (!origFetch || window.__arqFetchWrapped) return;
+  window.__arqFetchWrapped = true;
+  window.fetch = function (input, init) {
+    var url = '';
+    try { url = typeof input === 'string' ? input : (input && input.url) || ''; } catch (e) {}
+    var sameApi = url.indexOf('/api/') === 0 || url.indexOf(location.origin + '/api/') === 0;
+    if (sameApi) {
+      if (url.indexOf('/api/signout') !== -1) arqSetToken('');
+      var tok = arqGetToken();
+      if (tok) {
+        init = init || {};
+        var h = new Headers(init.headers || {});
+        if (!h.has('Authorization')) h.set('Authorization', 'Bearer ' + tok);
+        init.headers = h;
+      }
+    }
+    var p = origFetch.call(this, input, init);
+    if (sameApi && (url.indexOf('/api/signin') !== -1 || url.indexOf('/api/signup') !== -1)) {
+      p = p.then(function (resp) {
+        try {
+          if (resp && resp.ok) {
+            resp.clone().json().then(function (d) { if (d && d.sessionToken) arqSetToken(d.sessionToken); }).catch(function () {});
+          }
+        } catch (e) {}
+        return resp;
+      });
+    }
+    return p;
+  };
+})();
 // ---- Remember the last games played, for the portal's Continue rows (up to 3) ----
 try {
   if (location.pathname.indexOf('/games/') === 0) {
@@ -192,6 +251,7 @@ try { arqApplyAppearance(); } catch (e) {}
       const password = q('.f-pass').value;
       if (!email || !password) { err('Type your email and password.'); return; }
       const btn = q('.go'); btn.disabled = true; err('');
+      arqStorageAccess(); // unblock the session cookie inside embeds (Safari) — must ride this tap
       try {
         let body;
         if (mode === 'signup') {
@@ -237,6 +297,7 @@ try { arqApplyAppearance(); } catch (e) {}
       const href = a.getAttribute('href') || '';
       if (!(href.startsWith('/games/') || href === '/miner-cat-2')) return;
       e.preventDefault();
+      arqStorageAccess();
       showAuthPopup(href);
     });
   }
