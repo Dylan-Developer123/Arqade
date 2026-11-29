@@ -32,6 +32,7 @@ Free browser games. One account for every game — no downloads, just play.
 
 ## Latest updates
 
+- **2026-11-29** — The official Meteor company logo (chosen by Dylan: the METEOR wordmark with the ☄️ fireball as the O, the emoji's original tail) now sits in the portal header next to "by Meteor" (`public/meteor-logo.svg`)
 - **2026-11-28** — The blocking "Add your email" popup is gone (Dylan's call): accounts made before emails existed are no longer stopped by it. New accounts still give an email at sign-up, and anyone can add or change theirs anytime in Settings
 - **2026-11-28** — Everything now saves to your account: backgrounds, theme color, Dark/Light mode, Settings, City Pursuit garage and mode, Clicker Simulator progress, Bloxcraft worlds, Meteor notes and to-dos — sign in on any device and they're all there. (Mining Simulator progress already saved to accounts.) Games still keep a copy on the device, and the two copies sync automatically, newest wins
 - **2026-11-28** — Sign-in now works inside the Squarespace Portal page: some browsers block the sign-in cookie inside an embedded page, so Arqade also keeps a session token on the device and sends it with each request, and the sign-in form asks the browser to allow its cookie there. Once Dylan signs in inside the Portal page, his tags and the admin panel show there like everywhere else
