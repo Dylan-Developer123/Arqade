@@ -9,7 +9,7 @@ Last updated: 2026-11-28
 
 ## 2. File Structure
 - `server.js` — all backend: accounts, scores, likes, feedback, chat servers, Orbs currency, Stripe prep
-- `public/index.html` — portal: account bar (name/tags/title + Orbs balance pill), Featured + More games cards, Continue bar, likes. Header byline shows the official Meteor logo (`public/meteor-logo.svg`, an SVG wrapping the approved PNG as a base64 image) next to "by Meteor" (added 2026-11-29 at Dylan's direction)
+- `public/index.html` — portal: account bar (name/tags/title + Orbs balance pill), Featured + More games cards, Continue bar, likes. Header: the Arqade gamepad logo (`public/favicon.svg`) sits left of the ARQADE wordmark; the byline is plain "by Meteor" text (the Meteor logo tile sat there briefly on 2026-11-29 and Dylan X'd it in a screenshot — removed the same day; `public/meteor-logo.svg` stays in the repo unused for now)
 - `public/games/shop.html` — Orb Shop app: balance, daily/weekly tasks + Claim, name-color/title cosmetics, Buy Orbs packs
 - `public/orb.svg` — the Orb coin logo (concentric gold coin), used wherever Orbs are shown: balance pills, the Shop app, the Orb Shop card cover
 - `public/favicon.svg` — the site tab icon (gold gamepad on Arqade navy, Dylan's pick 2026-11-28), linked from every page; server.js also serves it at `/favicon.ico` so pages without the link (micro games, Meteor-generated pages) still get the icon
