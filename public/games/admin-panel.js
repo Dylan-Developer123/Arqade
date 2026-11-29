@@ -59,6 +59,72 @@ function arqStorageAccess() {
     return p;
   };
 })();
+// ---- Account sync: backgrounds + game progress follow the account ----
+// Dylan's rule (2026-11-28): for accounts, everything should save — including
+// backgrounds and game progress. Games keep using localStorage as their working
+// copy; this mirrors the keys that matter to /api/data so signing in on any
+// device brings them along. Mining Simulator progress already saves server-side
+// on its own; this covers appearance, Settings, City Pursuit, Clicker
+// Simulator, Bloxcraft worlds, Meteor notes/to-dos and the chat room choice.
+(function () {
+  var FIXED = ['arq_bg', 'arq_accent', 'arq_glass', 'arq_mode', 'mc2-theme', 'mc2-gfx', 'cp_hidename', 'cp_mode', 'cp_garage', 'clickersim_save_v1', 'meteor_notes', 'meteor_todos', 'arq_chat_room', 'bloxcraft_worlds_v1'];
+  function isSyncKey(k) { return typeof k === 'string' && (FIXED.indexOf(k) !== -1 || /^bloxcraft_w_.+/.test(k)); }
+  function meta() { try { return JSON.parse(localStorage.getItem('arq_sync_meta') || '{}'); } catch (e) { return {}; } }
+  function saveMeta(m) { try { origSet('arq_sync_meta', JSON.stringify(m)); } catch (e) {} }
+  var origSet = null, origRem = null;
+  try { origSet = localStorage.setItem.bind(localStorage); origRem = localStorage.removeItem.bind(localStorage); } catch (e) {}
+  if (!origSet) return;
+  var applying = false; // true while writing pulled values down (don't echo them back up)
+  var timers = {}, dirty = {};
+  function sendKey(k, keepalive) {
+    var v = null;
+    try { v = localStorage.getItem(k); } catch (e) { return; }
+    fetch('/api/data', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: k, value: v }), keepalive: !!keepalive })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { if (d && d.t) { var m = meta(); m[k] = d.t; saveMeta(m); } delete dirty[k]; })
+      .catch(function () {});
+  }
+  function pushKey(k) {
+    dirty[k] = true;
+    clearTimeout(timers[k]);
+    timers[k] = setTimeout(function () { sendKey(k, false); }, 700);
+  }
+  try {
+    localStorage.setItem = function (k, v) { origSet(k, v); if (!applying && isSyncKey(k)) pushKey(k); };
+    localStorage.removeItem = function (k) { origRem(k); if (!applying && isSyncKey(k)) pushKey(k); };
+  } catch (e) {}
+  window.addEventListener('pagehide', function () { Object.keys(dirty).forEach(function (k) { clearTimeout(timers[k]); sendKey(k, true); }); });
+  // Pull on load when signed in. Newest copy wins: each key's last-sync time is
+  // kept in arq_sync_meta and compared with the server's updated_at.
+  fetch('/api/me').then(function (r) { return r.ok ? r.json() : null; }).then(function (me) {
+    if (!me || !me.user) return;
+    return fetch('/api/data').then(function (r) { return r.ok ? r.json() : null; }).then(function (res) {
+      if (!res || !res.data) return;
+      var m = meta();
+      applying = true;
+      Object.keys(res.data).forEach(function (k) {
+        if (!isSyncKey(k)) return;
+        var srv = res.data[k];
+        var localV = null;
+        try { localV = localStorage.getItem(k); } catch (e) {}
+        if (localV === srv.v) { m[k] = srv.t; return; }
+        if ((m[k] || 0) >= srv.t && localV !== null) { pushKey(k); return; } // this device is newer — send up instead
+        try { origSet(k, srv.v); } catch (e) {}
+        m[k] = srv.t;
+      });
+      applying = false;
+      saveMeta(m);
+      // First sync from this device: upload local keys the account doesn't have yet.
+      try {
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i);
+          if (isSyncKey(k) && !(k in res.data)) pushKey(k);
+        }
+      } catch (e) {}
+      try { if (window.arqApplyAppearance) arqApplyAppearance(); } catch (e) {}
+    });
+  }).catch(function () {});
+})();
 // ---- Remember the last games played, for the portal's Continue rows (up to 3) ----
 try {
   if (location.pathname.indexOf('/games/') === 0) {
