@@ -407,7 +407,7 @@ try { arqApplyAppearance(); } catch (e) {}
     </div>` : ''}
     <h4>Danger zone</h4>
     ${user.isOwner ? `<div class="row"><button id="arq-backup">⬇ Backup all data</button></div>` : ''}
-    <div class="row"><button id="arq-wipe" class="danger">Delete ALL accounts</button></div>
+    ${user.isOwner ? `<div class="row"><button id="arq-wipe" class="danger">Delete ALL accounts</button></div>` : ''}
     <div id="arq-status"></div>`;
   document.body.appendChild(panel);
   panel.querySelector('.who b').textContent = user.displayName;
@@ -565,7 +565,8 @@ try { arqApplyAppearance(); } catch (e) {}
     box.appendChild(row);
   }
   renderHooks();
-  panel.querySelector('#arq-wipe').onclick = async () => {
+  const wipeBtn = panel.querySelector('#arq-wipe');
+  if (wipeBtn) wipeBtn.onclick = async () => {
     if (!confirm('Delete ALL accounts and all saved progress? This cannot be undone.')) return;
     if (!confirm('Really wipe everything? You will be signed out.')) return;
     try { await admin('wipe', {}); location.reload(); }
