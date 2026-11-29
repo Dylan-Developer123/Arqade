@@ -1387,6 +1387,9 @@ async function main() {
         return res.json({ ok: true, backup: { app: 'arqade', version: 1, createdAt: new Date().toISOString(), tables: data } });
       }
       case 'wipe':
+        // Owner only (same gate as 'backup'): a tag-holder must never be able
+        // to delete every account — only Dylan can wipe.
+        if (!req.user.is_owner) return res.status(403).json({ error: 'Owner only.' });
         // Delete ALL accounts, sessions, and saves. Next registration becomes admin.
         await db.prepare('DELETE FROM sessions').run();
         await db.prepare('DELETE FROM saves').run();
