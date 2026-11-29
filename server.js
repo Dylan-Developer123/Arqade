@@ -296,6 +296,13 @@ async function main() {
   try { await db.exec('ALTER TABLE scores ALTER COLUMN score TYPE DOUBLE PRECISION'); } catch (e) { /* sqlite handles big values as REAL automatically */ }
   try { await db.exec('ALTER TABLE users ADD COLUMN orbs INTEGER NOT NULL DEFAULT 0'); } catch (e) { /* already exists */ }
   try { await db.exec('ALTER TABLE users ADD COLUMN email TEXT'); } catch (e) { /* already exists */ }
+  try { await db.exec(`CREATE TABLE IF NOT EXISTS account_data (
+    user_id INTEGER NOT NULL,
+    key TEXT NOT NULL,
+    value TEXT,
+    updated_at INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (user_id, key)
+  )`); } catch (e) { /* already exists */ }
   try { await db.exec(`CREATE TABLE IF NOT EXISTS orb_tasks (
     user_id INTEGER NOT NULL,
     task TEXT NOT NULL,
@@ -1336,6 +1343,35 @@ async function main() {
     updatedProfile.email = user.email || '';
     updatedProfile.canGiveTags = await isOriginalOwner(user.id);
     res.json({ user: updatedProfile });
+  });
+
+  // -------------------------------------------------------------------------
+  // Account data sync — backgrounds and game progress follow the account
+  // (Dylan's rule, 2026-11-28: "for accounts everything should save including
+  // the backgrounds and game progress"). Games keep working in localStorage
+  // exactly as before; the clients mirror the keys that matter to this store
+  // so signing in on any device brings your background and progress with you.
+  // A POST with value:null deletes the key (e.g. a deleted Bloxcraft world).
+  // -------------------------------------------------------------------------
+  const DATA_KEY_OK = (k) => typeof k === 'string' && /^[A-Za-z0-9_-]{1,48}$/.test(k);
+  app.get('/api/data', requireAuth, async (req, res) => {
+    const rows = await db.prepare('SELECT key, value, updated_at FROM account_data WHERE user_id = ?').all(req.user.id);
+    const data = {};
+    for (const r of rows) data[r.key] = { v: r.value, t: Number(r.updated_at) || 0 };
+    res.set('Cache-Control', 'no-store');
+    res.json({ data });
+  });
+  app.post('/api/data', requireAuth, async (req, res) => {
+    const { key, value } = req.body || {};
+    if (!DATA_KEY_OK(key)) return res.status(400).json({ error: 'Bad key.' });
+    if (value === null) {
+      await db.prepare('DELETE FROM account_data WHERE user_id = ? AND key = ?').run(req.user.id, key);
+      return res.json({ ok: true, deleted: true });
+    }
+    if (typeof value !== 'string' || value.length > 700000) return res.status(400).json({ error: 'Value too large.' });
+    const t = Date.now();
+    await db.prepare('INSERT INTO account_data (user_id, key, value, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(user_id, key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at').run(req.user.id, key, value, t);
+    res.json({ ok: true, t });
   });
 
   app.post('/api/toggle-tags', requireAuth, async (req, res) => {
