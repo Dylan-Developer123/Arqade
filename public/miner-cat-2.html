@@ -176,7 +176,8 @@
 <script>
 // Appearance (background / theme color / liquid glass) set in the portal's Settings
 // game — this page doesn't load admin-panel.js, so it carries its own copy.
-(function () {
+// Named (not an IIFE) so the account-sync copy below can re-apply it after a pull.
+window.__mc2ApplyAppearance = function () {
   var bg = '', accent = '', glass = false;
   try {
     bg = localStorage.getItem('arq_bg') || '';
@@ -205,7 +206,8 @@
   st.id = 'arq-appearance';
   st.textContent = css;
   document.head.appendChild(st);
-})();
+};
+__mc2ApplyAppearance();
 </script>
 <button id="mc2-fs-btn" type="button" aria-label="Toggle fullscreen" style="position:fixed;left:12px;bottom:12px;z-index:40;background:rgba(30,30,48,.88);color:#f5c542;border:1.5px solid #55557a;border-radius:999px;padding:8px 14px;font:700 13px 'Segoe UI',system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.4);">⛶ Fullscreen</button>
 <script>
@@ -456,6 +458,64 @@ document.addEventListener('pointerdown', function () { arqStorageAccess(); }, tr
     }
     return p;
   };
+})();
+// Account sync — inline copy of the engine in admin-panel.js (this page does
+// not load that file): backgrounds + game progress follow the account.
+(function () {
+  var FIXED = ['arq_bg', 'arq_accent', 'arq_glass', 'arq_mode', 'mc2-theme', 'mc2-gfx', 'cp_hidename', 'cp_mode', 'cp_garage', 'clickersim_save_v1', 'meteor_notes', 'meteor_todos', 'arq_chat_room', 'bloxcraft_worlds_v1'];
+  function isSyncKey(k) { return typeof k === 'string' && (FIXED.indexOf(k) !== -1 || /^bloxcraft_w_.+/.test(k)); }
+  function meta() { try { return JSON.parse(localStorage.getItem('arq_sync_meta') || '{}'); } catch (e) { return {}; } }
+  function saveMeta(m) { try { origSet('arq_sync_meta', JSON.stringify(m)); } catch (e) {} }
+  var origSet = null, origRem = null;
+  try { origSet = localStorage.setItem.bind(localStorage); origRem = localStorage.removeItem.bind(localStorage); } catch (e) {}
+  if (!origSet) return;
+  var applying = false;
+  var timers = {}, dirty = {};
+  function sendKey(k, keepalive) {
+    var v = null;
+    try { v = localStorage.getItem(k); } catch (e) { return; }
+    fetch('/api/data', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: k, value: v }), keepalive: !!keepalive })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { if (d && d.t) { var m = meta(); m[k] = d.t; saveMeta(m); } delete dirty[k]; })
+      .catch(function () {});
+  }
+  function pushKey(k) {
+    dirty[k] = true;
+    clearTimeout(timers[k]);
+    timers[k] = setTimeout(function () { sendKey(k, false); }, 700);
+  }
+  try {
+    localStorage.setItem = function (k, v) { origSet(k, v); if (!applying && isSyncKey(k)) pushKey(k); };
+    localStorage.removeItem = function (k) { origRem(k); if (!applying && isSyncKey(k)) pushKey(k); };
+  } catch (e) {}
+  window.addEventListener('pagehide', function () { Object.keys(dirty).forEach(function (k) { clearTimeout(timers[k]); sendKey(k, true); }); });
+  fetch('/api/me').then(function (r) { return r.ok ? r.json() : null; }).then(function (me) {
+    if (!me || !me.user) return;
+    return fetch('/api/data').then(function (r) { return r.ok ? r.json() : null; }).then(function (res) {
+      if (!res || !res.data) return;
+      var m = meta();
+      applying = true;
+      Object.keys(res.data).forEach(function (k) {
+        if (!isSyncKey(k)) return;
+        var srv = res.data[k];
+        var localV = null;
+        try { localV = localStorage.getItem(k); } catch (e) {}
+        if (localV === srv.v) { m[k] = srv.t; return; }
+        if ((m[k] || 0) >= srv.t && localV !== null) { pushKey(k); return; }
+        try { origSet(k, srv.v); } catch (e) {}
+        m[k] = srv.t;
+      });
+      applying = false;
+      saveMeta(m);
+      try {
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i);
+          if (isSyncKey(k) && !(k in res.data)) pushKey(k);
+        }
+      } catch (e) {}
+      try { if (window.__mc2ApplyAppearance) __mc2ApplyAppearance(); } catch (e) {}
+    });
+  }).catch(function () {});
 })();
 </script>
 <script src="game.js?v=55"></script>
