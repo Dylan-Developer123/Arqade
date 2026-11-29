@@ -368,50 +368,6 @@ try { arqApplyAppearance(); } catch (e) {}
     });
   }
 
-  // Required-email gate: shown to a signed-in player whose account has no email yet.
-  function showEmailGate() {
-    if (document.getElementById('arq-email-gate')) return;
-    const st = document.createElement('style');
-    st.textContent = `
-  #arq-email-gate { position: fixed; inset: 0; z-index: 100001; background: rgba(10,10,18,.72); display: flex; align-items: center; justify-content: center; font-family: 'Segoe UI', system-ui, sans-serif; }
-  #arq-email-gate .card { background: #ffffff; color: #191920; border-radius: 12px; padding: 34px 30px 28px; width: min(400px, 94vw); box-shadow: 0 14px 44px rgba(0,0,0,.65); text-align: center; }
-  #arq-email-gate h2 { margin: 0 0 6px; font-size: 25px; font-weight: 600; color: #111113; }
-  #arq-email-gate p { margin: 0 0 18px; font-size: 14.5px; color: #6a6a72; line-height: 1.45; }
-  #arq-email-gate input { width: 100%; box-sizing: border-box; background: #ffffff; color: #191920; border: 1px solid #c9c9ce; border-radius: 6px; padding: 13px 14px; font-size: 16px; margin-bottom: 10px; }
-  #arq-email-gate button { width: 100%; background: #111113; color: #ffffff; border: none; border-radius: 6px; padding: 14px; font-size: 16.5px; font-weight: 700; cursor: pointer; }
-  #arq-email-gate button:disabled { opacity: .55; }
-  #arq-email-gate .err { color: #b3261e; font-size: 14px; min-height: 19px; margin: 2px 0 8px; }`;
-    document.head.appendChild(st);
-    const gate = document.createElement('div');
-    gate.id = 'arq-email-gate';
-    gate.innerHTML = `
-      <div class="card">
-        <h2>Add your email</h2>
-        <p>Your account doesn't have an email yet. Add one — from now on you can sign in with it.</p>
-        <input id="eg-email" type="email" placeholder="Email" autocomplete="email" maxlength="254">
-        <div class="err" id="eg-err"></div>
-        <button id="eg-go">Save email</button>
-      </div>`;
-    document.body.appendChild(gate);
-    document.body.style.overflow = 'hidden';
-    const save = async () => {
-      const em = gate.querySelector('#eg-email').value.trim();
-      const errEl = gate.querySelector('#eg-err');
-      const btn = gate.querySelector('#eg-go');
-      btn.disabled = true; errEl.textContent = '';
-      try {
-        const r = await fetch('/api/account', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: em }) });
-        const d = await r.json().catch(() => ({}));
-        if (!r.ok) { errEl.textContent = d.error || 'Could not save — try again.'; btn.disabled = false; return; }
-        gate.remove();
-        document.body.style.overflow = '';
-      } catch (e) { errEl.textContent = 'Network problem — check your connection and try again.'; btn.disabled = false; }
-    };
-    gate.querySelector('#eg-go').addEventListener('click', save);
-    gate.addEventListener('keydown', (e) => { if (e.key === 'Enter') save(); });
-    const inp = gate.querySelector('#eg-email'); if (inp) inp.focus();
-  }
-
   let user = null;
   let guest = false;
   try {
@@ -426,8 +382,7 @@ try { arqApplyAppearance(); } catch (e) {}
     }
     return;
   }
-  // Dylan's rule (2026-11-28): an account without an email must add one.
-  if (!user.email) showEmailGate();
+  // (The old blocking 'Add your email' gate was removed 2026-11-28 at Dylan's word — accounts without an email are no longer stopped; email stays optional in Settings.)
   if (!(user.isAdmin || user.isModerator || user.isDeveloper || user.isOwner)) return;
 
   const css = `
