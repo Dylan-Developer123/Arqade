@@ -406,13 +406,22 @@ async function main() {
     const token = newSessionToken();
     await stmtInsertSession.run(token, userId, Date.now() + SESSION_TTL_MS);
     res.cookie(SESSION_COOKIE, token, sessionCookieOptions());
+    return token;
   }
 
   // Attach req.user (public profile fields only) when a valid session exists.
+  // The session normally rides in the mc2_session cookie; inside a cross-site
+  // iframe (the Squarespace Portal embed) some browsers block that cookie, so
+  // the same token is also accepted as an Authorization: Bearer header — the
+  // client stores the token it was given at sign-in and sends it back.
   app.use(async (req, res, next) => {
     req.user = null;
     try {
-      const token = req.cookies[SESSION_COOKIE];
+      let token = req.cookies[SESSION_COOKIE];
+      if (!(typeof token === 'string' && token.length === 64)) {
+        const auth = req.headers.authorization || '';
+        if (auth.startsWith('Bearer ') && auth.slice(7).trim().length === 64) token = auth.slice(7).trim();
+      }
       if (typeof token === 'string' && token.length === 64) {
         const row = await stmtGetSession.get(token);
         if (row && Number(row.expires_at) > Date.now()) {
@@ -524,7 +533,7 @@ async function main() {
     await stmtInsertUser.run(username, hash, displayName.trim(), email, f, f, f, f);
     const authRow = await stmtGetUserAuthByUsername.get(username);
     const user = await stmtGetUserById.get(authRow.id);
-    await createSession(res, user.id);
+    const sessionToken = await createSession(res, user.id);
     await orbBump(user.id, 'login');
     const profile = publicProfile(user);
     profile.email = user.email || '';
@@ -532,7 +541,7 @@ async function main() {
     const suCos = await orbCosmetics(user.id);
     profile.nameColor = suCos.nc;
     profile.title = suCos.ttl;
-    res.status(201).json({ user: profile });
+    res.status(201).json({ user: profile, sessionToken });
   });
 
   app.post('/api/signin', rateLimit(30, 10 * 60 * 1000), async (req, res) => {
@@ -549,7 +558,7 @@ async function main() {
     const ok = row ? bcrypt.compareSync(password, row.password_hash) : false;
     if (!ok) return res.status(401).json({ error: 'Invalid sign-in or password.' });
     if (row.banned) return res.status(403).json({ error: 'This account has been banned.' });
-    await createSession(res, row.id);
+    const sessionToken = await createSession(res, row.id);
     await orbBump(row.id, 'login');
     const userRow = await stmtGetUserById.get(row.id);
     const signinProfile = publicProfile(userRow);
@@ -558,11 +567,15 @@ async function main() {
     const siCos = await orbCosmetics(row.id);
     signinProfile.nameColor = siCos.nc;
     signinProfile.title = siCos.ttl;
-    res.json({ user: signinProfile });
+    res.json({ user: signinProfile, sessionToken });
   });
 
   app.post('/api/signout', async (req, res) => {
-    const token = req.cookies[SESSION_COOKIE];
+    let token = req.cookies[SESSION_COOKIE];
+    if (typeof token !== 'string') {
+      const auth = req.headers.authorization || '';
+      if (auth.startsWith('Bearer ')) token = auth.slice(7).trim();
+    }
     if (typeof token === 'string') await stmtDeleteSession.run(token);
     res.clearCookie(SESSION_COOKIE, sessionCookieOptions());
     res.json({ ok: true });
