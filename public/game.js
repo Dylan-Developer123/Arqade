@@ -1228,6 +1228,56 @@ async function changeTag(grant) {
 }
 document.getElementById('tag-grant-btn').addEventListener('click', () => changeTag(true));
 document.getElementById('tag-revoke-btn').addEventListener('click', () => changeTag(false));
+// 👥 Players list (admin) — every account from the server; tap fills the boxes below.
+let adminPlayers = null;
+function renderAdminPlayers() {
+  const box = document.getElementById('players-list');
+  const q = document.getElementById('players-search').value.trim().toLowerCase();
+  box.innerHTML = '';
+  if (!adminPlayers) { box.innerHTML = '<p class="muted" style="padding:8px 10px;margin:0;">Loading players…</p>'; return; }
+  document.getElementById('players-count').textContent = '(' + adminPlayers.length + ')';
+  const shown = adminPlayers.filter((p) => !q ||
+    p.displayName.toLowerCase().includes(q) ||
+    p.username.toLowerCase().includes(q) ||
+    (p.email || '').toLowerCase().includes(q));
+  if (!shown.length) { box.innerHTML = '<p class="muted" style="padding:8px 10px;margin:0;">No players match that search.</p>'; return; }
+  for (const p of shown) {
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.style.cssText = 'display:block;width:100%;text-align:left;background:none;border:none;border-bottom:1px solid #8883;padding:8px 10px;cursor:pointer;color:inherit;font:inherit;';
+    const tags = [p.isOwner && '👑', p.isAdmin && '🛠️', p.isModerator && '🛡️', p.isDeveloper && '💻'].filter(Boolean).join(' ');
+    const name = document.createElement('div');
+    name.style.fontWeight = '800';
+    name.textContent = (p.online ? '🟢 ' : '') + p.displayName + (tags ? ' ' + tags : '');
+    const meta = document.createElement('div');
+    meta.className = 'muted';
+    meta.style.cssText = 'font-size:12px;word-break:break-all;';
+    meta.textContent = '@' + p.username + (p.email ? ' · ' + p.email : '') +
+      ' · 🪙 ' + Number(p.coins || 0).toLocaleString() +
+      ' · Orbs ' + Number(p.orbs || 0).toLocaleString() +
+      (p.joined ? ' · joined ' + String(p.joined).slice(0, 10) : '') +
+      (p.banned ? ' · 🚫 BANNED' : '');
+    row.appendChild(name);
+    row.appendChild(meta);
+    row.onclick = () => {
+      for (const id of ['ban-input', 'gift-input', 'reset-input', 'tag-input']) {
+        const el = document.getElementById(id);
+        if (el) el.value = p.username;
+      }
+      toast('👤 Selected @' + p.username);
+    };
+    box.appendChild(row);
+  }
+}
+async function loadAdminPlayers() {
+  try {
+    const d = await api.admin('players', {});
+    adminPlayers = Array.isArray(d.players) ? d.players : [];
+    renderAdminPlayers();
+  } catch (ex) { toast(ex.message); }
+}
+document.getElementById('players-refresh').addEventListener('click', loadAdminPlayers);
+document.getElementById('players-search').addEventListener('input', renderAdminPlayers);
 async function checkBroadcast() {
   try {
     const r = await fetch('/api/broadcast').then((x) => x.json());
@@ -1564,7 +1614,10 @@ $('auth-form').addEventListener('submit', async (e) => {
     }
     const { user } = result;
     S.user = user;
-    location.href = '/'; // Arqade account ready — land on the portal, not inside Mining Simulator
+    // Inside the Squarespace embed the session cookie is blocked and storage is
+    // thrown away between loads, so the token rides in the hash for this hop —
+    // the portal adopts it on load (see the embed helpers in miner-cat-2.html).
+    location.href = '/' + ((window.ARQ_EMBEDDED && result.sessionToken) ? '#__arq=' + result.sessionToken : ''); // Arqade account ready — land on the portal, not inside Mining Simulator
   } catch (ex) { err.textContent = ex.message; err.classList.remove('hidden'); }
 });
 
