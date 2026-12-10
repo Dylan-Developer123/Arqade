@@ -335,6 +335,17 @@ async function main() {
     user_id INTEGER NOT NULL,
     expires_at INTEGER NOT NULL
   )`); } catch (e) { /* already exists */ }
+  try { await db.exec(`CREATE TABLE IF NOT EXISTS pair_codes (
+    code_hash TEXT PRIMARY KEY,
+    user_id INTEGER,
+    token TEXT,
+    expires_at INTEGER NOT NULL
+  )`); } catch (e) { /* already exists */ }
+  try { await db.exec(`CREATE TABLE IF NOT EXISTS comet_tokens (
+    token_hash TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    created_at INTEGER NOT NULL
+  )`); } catch (e) { /* already exists */ }
   // The owner is the first registered account and holds all four tags for real.
   // Backfill once so badge display can use the real flags (no admin implies owner).
   try { await db.exec('UPDATE users SET is_owner = 1, is_admin = 1, is_moderator = 1, is_developer = 1 WHERE id = (SELECT MIN(id) FROM users)'); } catch (e) { /* no users yet */ }
@@ -628,6 +639,55 @@ async function main() {
     if (!user || user.banned) return res.status(401).json({ error: 'Account unavailable.' });
     const p = publicProfile(user);
     res.json({ ok: true, user: { id: p.id, username: p.username, displayName: p.displayName, isOwner: p.isOwner, isAdmin: p.isAdmin, isModerator: p.isModerator, isDeveloper: p.isDeveloper } });
+  });
+
+
+  // Comet sign-in Option 2 (2026-12-10, Dylan's pick): Comet shows a code,
+  // the player opens Arqade signed in and enters the code here to approve.
+  // Arqade issues the Comet session token; Comet polls for it once.
+  const newCode8 = () => { const a = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let c = ''; for (let i = 0; i < 8; i++) c += a[crypto.randomInt(a.length)]; return c; };
+  app.post('/api/pair/start', rateLimit(20, 10 * 60 * 1000), async (req, res) => {
+    const code = newCode8();
+    await db.prepare('INSERT INTO pair_codes (code_hash, user_id, token, expires_at) VALUES (?, NULL, NULL, ?)')
+      .run(linkCodeHash(code), Date.now() + 10 * 60 * 1000);
+    res.json({ ok: true, code, expiresInMinutes: 10 });
+  });
+  app.post('/api/pair/approve', requireAuth, rateLimit(20, 10 * 60 * 1000), async (req, res) => {
+    const code = String((req.body || {}).code || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!/^[A-Z0-9]{8}$/.test(code)) return res.status(400).json({ error: 'That code should be 8 characters.' });
+    const row = await db.prepare('SELECT user_id, expires_at FROM pair_codes WHERE code_hash = ?').get(linkCodeHash(code));
+    if (!row) return res.status(401).json({ error: 'Code not recognized — check Comet for a fresh one.' });
+    if (row.user_id) return res.status(401).json({ error: 'That code was already approved.' });
+    if (Number(row.expires_at) < Date.now()) return res.status(401).json({ error: 'Code expired — tap Sign in on Comet for a new one.' });
+    const token = crypto.randomBytes(32).toString('hex');
+    await db.prepare('UPDATE pair_codes SET user_id = ?, token = ? WHERE code_hash = ?').run(req.user.id, token, linkCodeHash(code));
+    await db.prepare('INSERT INTO comet_tokens (token_hash, user_id, created_at) VALUES (?, ?, ?)')
+      .run(crypto.createHash('sha256').update(token).digest('hex'), req.user.id, Date.now());
+    res.json({ ok: true });
+  });
+  app.post('/api/pair/status', rateLimit(120, 10 * 60 * 1000), async (req, res) => {
+    const code = String((req.body || {}).code || '').trim().toUpperCase();
+    if (!/^[A-Z0-9]{8}$/.test(code)) return res.status(400).json({ error: 'Bad code.' });
+    const row = await db.prepare('SELECT user_id, token, expires_at FROM pair_codes WHERE code_hash = ?').get(linkCodeHash(code));
+    if (!row) return res.status(404).json({ error: 'gone' });
+    if (Number(row.expires_at) < Date.now()) { await db.prepare('DELETE FROM pair_codes WHERE code_hash = ?').run(linkCodeHash(code)); return res.status(410).json({ error: 'expired' }); }
+    if (!row.user_id || !row.token) return res.json({ ok: true, approved: false });
+    await db.prepare('DELETE FROM pair_codes WHERE code_hash = ?').run(linkCodeHash(code)); // token handed over once
+    const user = await stmtGetUserById.get(row.user_id);
+    if (!user || user.banned) return res.status(401).json({ error: 'Account unavailable.' });
+    const p = publicProfile(user);
+    res.json({ ok: true, approved: true, token: row.token, user: { id: p.id, username: p.username, displayName: p.displayName, isOwner: p.isOwner, isAdmin: p.isAdmin, isModerator: p.isModerator, isDeveloper: p.isDeveloper } });
+  });
+  app.get('/api/pair/me', async (req, res) => {
+    const auth = String(req.headers.authorization || '');
+    if (!auth.startsWith('Bearer ')) return res.status(401).json({ error: 'Not signed in.' });
+    const th = crypto.createHash('sha256').update(auth.slice(7).trim()).digest('hex');
+    const row = await db.prepare('SELECT user_id FROM comet_tokens WHERE token_hash = ?').get(th);
+    if (!row) return res.status(401).json({ error: 'Not signed in.' });
+    const user = await stmtGetUserById.get(row.user_id);
+    if (!user || user.banned) return res.status(401).json({ error: 'Account unavailable.' });
+    const p = publicProfile(user);
+    res.json({ ok: true, user: { id: p.id, username: p.username, displayName: p.displayName } });
   });
 
   // -------------------------------------------------------------------------
