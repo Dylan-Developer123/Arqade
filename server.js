@@ -939,10 +939,10 @@ async function main() {
   // No Stripe SDK: plain REST for Checkout + HMAC signature verification.
   // -------------------------------------------------------------------------
   const ORB_PACKS = [
-    { id: 'pack-100',  name: '100 Orbs',    orbs: 100,  cents: 99 },
-    { id: 'pack-550',  name: '550 Orbs',    orbs: 550,  cents: 499 },
-    { id: 'pack-1200', name: '1,200 Orbs',  orbs: 1200, cents: 999 },
-    { id: 'pack-3000', name: '3,000 Orbs',  orbs: 3000, cents: 1999 },
+    { id: 'pack-200',  name: '200 Orbs',    orbs: 200,  cents: 99 },
+    { id: 'pack-1200', name: '1,200 Orbs',  orbs: 1200, cents: 499 },
+    { id: 'pack-3000', name: '3,000 Orbs',  orbs: 3000, cents: 999 },
+    { id: 'pack-7500', name: '7,500 Orbs',  orbs: 7500, cents: 1999 },
   ];
   function stripeReady() { return !!(process.env.STRIPE_SECRET_KEY && process.env.STRIPE_WEBHOOK_SECRET); }
   app.get('/api/orbs/packs', requireAuth, (req, res) => {
