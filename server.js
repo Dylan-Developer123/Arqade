@@ -330,6 +330,11 @@ async function main() {
   try { await db.exec(`CREATE TABLE IF NOT EXISTS stripe_events (
     id TEXT PRIMARY KEY
   )`); } catch (e) { /* already exists */ }
+  try { await db.exec(`CREATE TABLE IF NOT EXISTS link_codes (
+    code_hash TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL
+  )`); } catch (e) { /* already exists */ }
   // The owner is the first registered account and holds all four tags for real.
   // Backfill once so badge display can use the real flags (no admin implies owner).
   try { await db.exec('UPDATE users SET is_owner = 1, is_admin = 1, is_moderator = 1, is_developer = 1 WHERE id = (SELECT MIN(id) FROM users)'); } catch (e) { /* no users yet */ }
@@ -597,6 +602,32 @@ async function main() {
     meProfile.nameColor = meCos.nc;
     meProfile.title = meCos.ttl;
     res.json({ user: meProfile });
+  });
+
+  // Comet sign-in link codes (2026-12-10, Dylan's pick): a signed-in player
+  // generates a one-time 8-character code here and types it into Comet; Comet's
+  // server verifies it with this endpoint. The Arqade password never enters Comet.
+  const linkCodeHash = (code) => crypto.createHash('sha256').update(String(code).trim().toUpperCase()).digest('hex');
+  app.post('/api/link-code', requireAuth, rateLimit(10, 10 * 60 * 1000), async (req, res) => {
+    const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+    let code = '';
+    for (let i = 0; i < 8; i++) code += alphabet[crypto.randomInt(alphabet.length)];
+    await db.prepare('DELETE FROM link_codes WHERE user_id = ?').run(req.user.id);
+    await db.prepare('INSERT INTO link_codes (code_hash, user_id, expires_at) VALUES (?, ?, ?)')
+      .run(linkCodeHash(code), req.user.id, Date.now() + 10 * 60 * 1000);
+    res.json({ ok: true, code, expiresInMinutes: 10 });
+  });
+  app.post('/api/link-code/verify', rateLimit(20, 10 * 60 * 1000), async (req, res) => {
+    const code = String((req.body || {}).code || '').trim().toUpperCase();
+    if (!/^[A-Z0-9]{8}$/.test(code)) return res.status(400).json({ error: 'Bad code.' });
+    const row = await db.prepare('SELECT user_id, expires_at FROM link_codes WHERE code_hash = ?').get(linkCodeHash(code));
+    if (!row) return res.status(401).json({ error: 'Code not recognized.' });
+    await db.prepare('DELETE FROM link_codes WHERE code_hash = ?').run(linkCodeHash(code)); // one-time use
+    if (Number(row.expires_at) < Date.now()) return res.status(401).json({ error: 'Code expired — make a new one on Arqade.' });
+    const user = await stmtGetUserById.get(row.user_id);
+    if (!user || user.banned) return res.status(401).json({ error: 'Account unavailable.' });
+    const p = publicProfile(user);
+    res.json({ ok: true, user: { id: p.id, username: p.username, displayName: p.displayName, isOwner: p.isOwner, isAdmin: p.isAdmin, isModerator: p.isModerator, isDeveloper: p.isDeveloper } });
   });
 
   // -------------------------------------------------------------------------
