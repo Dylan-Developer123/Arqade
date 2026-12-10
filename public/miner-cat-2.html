@@ -116,6 +116,14 @@
 
       <section id="admin-panel" class="panel hidden">
         <div class="panel-head"><h3>🛠️ Admin</h3><span class="tag dev">DEVELOPER</span></div>
+        <div class="panel-head"><h3>👥 Players <span id="players-count"></span></h3></div>
+        <div class="admin-row">
+          <input id="players-search" class="text-input" placeholder="🔎 Search players…" style="flex:1;min-width:0;">
+          <button class="btn small" id="players-refresh">↻ Refresh</button>
+        </div>
+        <div id="players-list" style="max-height:264px;overflow-y:auto;border:1px solid #8884;border-radius:10px;margin-bottom:8px;">
+          <p class="muted" style="padding:8px 10px;margin:0;">Tap Refresh to load every account.</p>
+        </div>
         <div class="admin-row">
           <button class="btn small" data-admin="coins">+1M 🪙</button>
           <button class="btn small" data-admin="gems">+100 💎</button>
@@ -380,11 +388,32 @@ try { ARQ_EMBEDDED = window.self !== window.top; } catch (e) { ARQ_EMBEDDED = tr
 var arqMemToken = '';
 function arqGetToken() {
   if (arqMemToken) return arqMemToken;
-  try { return localStorage.getItem('arq_sess') || ''; } catch (e) { return ''; }
+  try { return localStorage.getItem('arq_sess') || ''; } catch (e) {}
+  try { return sessionStorage.getItem('arq_sess') || ''; } catch (e) { return ''; }
 }
 function arqSetToken(t) {
   arqMemToken = t || '';
   try { if (t) localStorage.setItem('arq_sess', t); else localStorage.removeItem('arq_sess'); } catch (e) {}
+  try { if (t) sessionStorage.setItem('arq_sess', t); else sessionStorage.removeItem('arq_sess'); } catch (e) {}
+}
+// Embed hand-off (2026-11-29): inside the Squarespace iframe Safari throws away
+// cookies AND storage between page loads, so a sign-in looked successful and
+// the very next page was signed out again. The token now also rides in the URL
+// hash across the navigation right after sign-in (and across in-embed link
+// taps); every page adopts it from the hash on load and scrubs it from the
+// address bar immediately.
+function arqAdoptHashToken() {
+  try {
+    var m = /__arq=([0-9a-f]{64})/.exec(location.hash || '');
+    if (!m) return;
+    arqSetToken(m[1]);
+    history.replaceState(null, '', location.pathname + location.search);
+  } catch (e) {}
+}
+arqAdoptHashToken();
+function arqHashSuffix() {
+  var t = arqGetToken();
+  return (ARQ_EMBEDDED && t) ? '#__arq=' + t : '';
 }
 var arqSATries = 0;
 function arqStorageAccess() {
@@ -487,6 +516,6 @@ document.addEventListener('pointerdown', function () { arqStorageAccess(); }, tr
   }).catch(function () {});
 })();
 </script>
-<script src="game.js?v=55"></script>
+<script src="game.js?v=56"></script>
 </body>
 </html>
