@@ -168,8 +168,22 @@
                 + '<div style="font-size:40px">☄️</div><div style="font-size:20px;font-weight:800;color:#f5c542;margin:6px 0">Sign in to Comet</div>'
                 + '<div style="font-size:15px;opacity:.85">Type this code into Comet. It works once and expires in 10 minutes.</div>'
                 + '<div style="font-size:38px;font-weight:900;letter-spacing:6px;color:#f5c542;margin:18px 0">' + d.code + '</div>'
-                + '<button style="background:#f5c542;color:#191920;border:none;border-radius:12px;padding:12px 28px;font-size:16px;font-weight:800;cursor:pointer">Done</button></div>';
-              box.querySelector('button').onclick = () => box.remove();
+                + '<div style="border-top:1px solid #44445f;margin:14px 0;padding-top:14px;font-size:15px;opacity:.9"><b>Option 2:</b> Comet is showing you a code?<br>Enter it here to approve sign-in:</div>'
+                + '<input id="pair-code" maxlength="9" placeholder="ABCD1234" autocomplete="off" style="width:100%;box-sizing:border-box;text-align:center;font-size:24px;font-weight:800;letter-spacing:4px;text-transform:uppercase;padding:12px;border-radius:12px;border:2px solid #55557a;background:#14141f;color:#f5c542;margin:10px 0">'
+                + '<div id="pair-msg" style="font-size:14px;min-height:20px;margin-bottom:8px"></div>'
+                + '<button id="pair-approve" style="background:#3fae5a;color:#fff;border:none;border-radius:12px;padding:12px 24px;font-size:16px;font-weight:800;cursor:pointer;margin-right:8px">✅ Approve</button>'
+                + '<button id="pair-done" style="background:#f5c542;color:#191920;border:none;border-radius:12px;padding:12px 28px;font-size:16px;font-weight:800;cursor:pointer">Done</button></div>';
+              box.querySelector('#pair-done').onclick = () => box.remove();
+              box.querySelector('#pair-approve').onclick = async () => {
+                const inp = box.querySelector('#pair-code'), msg = box.querySelector('#pair-msg');
+                msg.textContent = 'Approving…'; msg.style.color = '#eee';
+                try {
+                  const r2 = await fetch('/api/pair/approve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: inp.value }) });
+                  const d2 = await r2.json();
+                  if (r2.ok && d2.ok) { msg.textContent = '✅ Approved! Comet is signing you in now.'; msg.style.color = '#7be495'; }
+                  else { msg.textContent = d2.error || 'Could not approve — try again.'; msg.style.color = '#ff9d9d'; }
+                } catch (e) { msg.textContent = 'Could not approve — check your connection.'; msg.style.color = '#ff9d9d'; }
+              };
               box.onclick = (e) => { if (e.target === box) box.remove(); };
               document.body.appendChild(box);
             } else alert(d.error || 'Could not make a code — try again.');
