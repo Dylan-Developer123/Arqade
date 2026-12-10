@@ -5,6 +5,34 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Arqade — Play Free Games</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<style>html{background:#10101a}</style>
+<script>
+  // Error codes (Dylan's ask 2026-12-10, white-page hunt):
+  // ARQ-NET-00 = pure white, no code shown: the page never arrived (connection/host).
+  // ARQ-LOAD-01 = page arrived but never finished loading (this watchdog).
+  // ARQ-JS-01 = a script crashed before the page finished loading.
+  window.__arqLoaded = false;
+  function arqShowError(code, detail) {
+    if (document.getElementById('arq-error')) return;
+    var d = document.createElement('div');
+    d.id = 'arq-error';
+    d.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#10101a;color:#eee;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;font-family:system-ui,-apple-system,sans-serif;';
+    d.innerHTML = '<div style="font-size:44px">🎮</div>'
+      + '<div style="font-size:22px;font-weight:800;color:#f5c542">Arqade hit a snag</div>'
+      + '<div style="font-size:17px">Error code: <b style="color:#f5c542">' + code + '</b></div>'
+      + (detail ? '<div style="font-size:14px;opacity:.75;max-width:520px;word-break:break-word">' + detail + '</div>' : '')
+      + '<div style="font-size:15px;opacity:.85">Screenshot this code and send it to Baxter.</div>'
+      + '<button onclick="location.reload()" style="background:#f5c542;color:#191920;border:none;border-radius:12px;padding:13px 30px;font-size:17px;font-weight:800;cursor:pointer">↻ Try again</button>'
+      + '<a href="https://miner-cat-2.onrender.com" style="color:#f5c542;font-size:16px;font-weight:700">Open the backup address instead</a>';
+    (document.body || document.documentElement).appendChild(d);
+  }
+  window.addEventListener('error', function (e) {
+    if (!window.__arqLoaded) arqShowError('ARQ-JS-01', (e && e.message) ? String(e.message) : '');
+  });
+  setTimeout(function () {
+    if (!window.__arqLoaded) arqShowError('ARQ-LOAD-01', 'The page started loading but never finished (8 seconds).');
+  }, 8000);
+</script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   ::selection { background: rgba(245,197,66,.4); }
@@ -493,5 +521,6 @@
     }).catch(function () {});
   })();
   </script>
+<script>window.__arqLoaded = true;</script>
 </body>
 </html>
