@@ -330,22 +330,29 @@ async function main() {
   try { await db.exec(`CREATE TABLE IF NOT EXISTS stripe_events (
     id TEXT PRIMARY KEY
   )`); } catch (e) { /* already exists */ }
+  // BIGINT: expires_at/created_at hold Date.now() milliseconds, which
+  // overflow Postgres INTEGER (int4) — that 503'd the first pair-code test.
   try { await db.exec(`CREATE TABLE IF NOT EXISTS link_codes (
     code_hash TEXT PRIMARY KEY,
     user_id INTEGER NOT NULL,
-    expires_at INTEGER NOT NULL
+    expires_at BIGINT NOT NULL
   )`); } catch (e) { /* already exists */ }
   try { await db.exec(`CREATE TABLE IF NOT EXISTS pair_codes (
     code_hash TEXT PRIMARY KEY,
     user_id INTEGER,
     token TEXT,
-    expires_at INTEGER NOT NULL
+    expires_at BIGINT NOT NULL
   )`); } catch (e) { /* already exists */ }
   try { await db.exec(`CREATE TABLE IF NOT EXISTS comet_tokens (
     token_hash TEXT PRIMARY KEY,
     user_id INTEGER NOT NULL,
-    created_at INTEGER NOT NULL
+    created_at BIGINT NOT NULL
   )`); } catch (e) { /* already exists */ }
+  for (const alter of [
+    'ALTER TABLE link_codes ALTER COLUMN expires_at TYPE BIGINT',
+    'ALTER TABLE pair_codes ALTER COLUMN expires_at TYPE BIGINT',
+    'ALTER TABLE comet_tokens ALTER COLUMN created_at TYPE BIGINT',
+  ]) { try { await db.exec(alter); } catch (e) { /* sqlite / already bigint */ } }
   // The owner is the first registered account and holds all four tags for real.
   // Backfill once so badge display can use the real flags (no admin implies owner).
   try { await db.exec('UPDATE users SET is_owner = 1, is_admin = 1, is_moderator = 1, is_developer = 1 WHERE id = (SELECT MIN(id) FROM users)'); } catch (e) { /* no users yet */ }
