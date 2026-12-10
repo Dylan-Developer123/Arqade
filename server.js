@@ -348,6 +348,13 @@ async function main() {
     user_id INTEGER NOT NULL,
     created_at BIGINT NOT NULL
   )`); } catch (e) { /* already exists */ }
+  try { await db.exec(`CREATE TABLE IF NOT EXISTS signin_alerts (
+    id TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    session_token TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending',
+    expires_at BIGINT NOT NULL
+  )`); } catch (e) { /* already exists */ }
   for (const alter of [
     'ALTER TABLE link_codes ALTER COLUMN expires_at TYPE BIGINT',
     'ALTER TABLE pair_codes ALTER COLUMN expires_at TYPE BIGINT',
@@ -589,6 +596,14 @@ async function main() {
     if (!ok) return res.status(401).json({ error: 'Invalid sign-in or password.' });
     if (row.banned) return res.status(403).json({ error: 'This account has been banned.' });
     const sessionToken = await createSession(res, row.id);
+    let alertId = null;
+    if ((req.body || {}).via === 'comet') {
+      // Dylan's rule (2026-12-10): signing in on Comet pops up on Arqade
+      // asking "was it you?" — Comet waits for the Yes before finishing.
+      alertId = crypto.randomBytes(16).toString('hex');
+      await db.prepare('INSERT INTO signin_alerts (id, user_id, session_token, status, expires_at) VALUES (?, ?, ?, ?, ?)')
+        .run(alertId, row.id, sessionToken, 'pending', Date.now() + 10 * 60 * 1000);
+    }
     await orbBump(row.id, 'login');
     const userRow = await stmtGetUserById.get(row.id);
     const signinProfile = publicProfile(userRow);
@@ -597,7 +612,7 @@ async function main() {
     const siCos = await orbCosmetics(row.id);
     signinProfile.nameColor = siCos.nc;
     signinProfile.title = siCos.ttl;
-    res.json({ user: signinProfile, sessionToken });
+    res.json({ user: signinProfile, sessionToken, alertId });
   });
 
   app.post('/api/signout', async (req, res) => {
@@ -620,6 +635,32 @@ async function main() {
     meProfile.nameColor = meCos.nc;
     meProfile.title = meCos.ttl;
     res.json({ user: meProfile });
+  });
+
+
+  // "Was it you?" sign-in alerts (2026-12-10): Comet sign-ins wait here for
+  // a Yes/No popup on Arqade. No = the Comet session is deleted at once.
+  app.get('/api/signin-alerts', requireAuth, async (req, res) => {
+    const rows = await db.prepare("SELECT id, expires_at FROM signin_alerts WHERE user_id = ? AND status = 'pending' AND expires_at > ?")
+      .all(req.user.id, Date.now());
+    res.json({ alerts: rows.map((r) => ({ id: r.id })) });
+  });
+  app.post('/api/signin-alerts/:id', requireAuth, async (req, res) => {
+    const row = await db.prepare('SELECT user_id, session_token, status FROM signin_alerts WHERE id = ?').get(req.params.id);
+    if (!row || Number(row.user_id) !== Number(req.user.id)) return res.status(404).json({ error: 'Alert not found.' });
+    if (row.status !== 'pending') return res.json({ ok: true, status: row.status });
+    const approve = !!(req.body || {}).approve;
+    await db.prepare('UPDATE signin_alerts SET status = ? WHERE id = ?').run(approve ? 'approved' : 'denied', req.params.id);
+    if (!approve) await stmtDeleteSession.run(row.session_token);
+    res.json({ ok: true, status: approve ? 'approved' : 'denied' });
+  });
+  app.get('/api/signin-alerts/:id/status', async (req, res) => {
+    const auth = String(req.headers.authorization || '');
+    const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+    const row = await db.prepare('SELECT session_token, status, expires_at FROM signin_alerts WHERE id = ?').get(req.params.id);
+    if (!row || !token || row.session_token !== token) return res.status(404).json({ error: 'Alert not found.' });
+    if (row.status === 'pending' && Number(row.expires_at) < Date.now()) return res.json({ status: 'expired' });
+    res.json({ status: row.status });
   });
 
   // Comet sign-in link codes (2026-12-10, Dylan's pick): a signed-in player
