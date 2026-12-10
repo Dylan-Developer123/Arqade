@@ -651,7 +651,7 @@ async function main() {
     if (row.status !== 'pending') return res.json({ ok: true, status: row.status });
     const approve = !!(req.body || {}).approve;
     await db.prepare('UPDATE signin_alerts SET status = ? WHERE id = ?').run(approve ? 'approved' : 'denied', req.params.id);
-    if (!approve) await stmtDeleteSession.run(row.session_token);
+    // Warning only (Dylan): No just tells them to change their password.
     res.json({ ok: true, status: approve ? 'approved' : 'denied' });
   });
   app.get('/api/signin-alerts/:id/status', async (req, res) => {
