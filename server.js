@@ -789,10 +789,12 @@ async function main() {
     } catch (e) { /* Orbs must never break the main flow */ }
   }
   // Gamepasses — bought with Orbs inside each game, owned forever (orb_owned rows 'pass-<game>').
-  // Featured games' passes cost 10 Orbs; every other game's costs 2.
+  // Featured games' passes cost 250 Orbs; every other game's costs 100 (raised 2026-12-10
+  // from 10/2 at Dylan's call — one claimed daily reward used to buy a 2X outright;
+  // daily tasks pay 100/day, so a regular pass is a full day of tasks, Featured ~2.5 days).
   const ORB_PASS_GAMES = [...PORTAL_GAMES, 'mining'];
   const ORB_PASS_FEATURED = ['pursuit3d', 'racer', 'mining'];
-  const orbPassPrice = game => (ORB_PASS_FEATURED.includes(game) ? 10 : 2);
+  const orbPassPrice = game => (ORB_PASS_FEATURED.includes(game) ? 250 : 100);
   async function orbPassOwned(userId, game) {
     const r = await db.prepare('SELECT item FROM orb_owned WHERE user_id = ? AND item = ?').get(userId, 'pass-' + game);
     return !!r;
