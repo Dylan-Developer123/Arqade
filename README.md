@@ -32,6 +32,7 @@ Free browser games. One account for every game — no downloads, just play.
 
 ## Latest updates
 
+- **2026-12-10** — Sign in to Comet with your Arqade account: signed-in players get a **☄️ Comet code** button in the portal account bar — a one-time 8-character code (10-minute expiry) to type into Comet. Comet's server verifies it with Arqade; your Arqade password never goes to Comet
 - **2026-12-10** — 2X gamepass prices raised (Dylan: "all you have to do is enter the game claim the reward and get 2x"): **Featured passes 250 Orbs, every other game 100** (was 10/2). Daily tasks pay 100/day, so a regular pass now costs a full day of tasks and a Featured pass about 2.5 days. Orb money packs also rebalanced the same day (4 packs, more Orbs each, same prices): 200 Orbs $0.99 · 1,200 $4.99 · 3,000 $9.99 · 7,500 $19.99 — money purchases still inert until a parent-held Stripe account is connected
 - **2026-12-10** — Error codes for the white-page hunt (Dylan's ask): if the portal starts loading but never finishes, it now shows a dark error screen with a code instead of sitting white — **ARQ-LOAD-01** (stuck loading 8s+) or **ARQ-JS-01** (script crash before load), with Try again + backup-address link. Pure white with no code = **ARQ-NET-00**, the page never arrived (connection/host)
 - **2026-12-10** — Logo has no background now (Dylan's call): just the gold controller, slightly bigger, transparent everywhere it shows — portal header and browser tab icon
