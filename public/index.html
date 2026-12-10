@@ -215,7 +215,7 @@
                 async function answer(approve) {
                   try { await fetch('/api/signin-alerts/' + a.id, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ approve: approve }) }); } catch (e) {}
                   box.remove();
-                  if (!approve) alert('Blocked. That Comet sign-in was signed out. If it was not you, change your Arqade password in Settings.');
+                  if (!approve) alert('Change your password in Settings — someone may know it.');
                 }
                 box.querySelector('#alert-yes').onclick = function () { answer(true); };
                 box.querySelector('#alert-no').onclick = function () { answer(false); };
