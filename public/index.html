@@ -152,6 +152,31 @@
         bal.innerHTML = '<img src="/orb.svg" alt="" style="width:15px;height:15px;vertical-align:-2px;margin-right:5px;">' + (user.orbs || 0) + ' Orbs';
         bal.style.cssText = 'background:#2e2a1a;color:#f5c542;border:1px solid #92600e;border-radius:999px;padding:5px 13px;font-weight:800;text-decoration:none;font-size:14px;';
         document.getElementById('account-bar').appendChild(bal);
+        const comet = document.createElement('button');
+        comet.textContent = '☄️ Comet code';
+        comet.title = 'Get a one-time code to sign in to Comet with this Arqade account';
+        comet.style.cssText = 'background:#2e2a1a;color:#f5c542;border:1px solid #92600e;border-radius:999px;padding:5px 13px;font-weight:800;cursor:pointer;font-size:14px;';
+        comet.onclick = async () => {
+          comet.disabled = true; comet.textContent = 'Making code…';
+          try {
+            const r = await fetch('/api/link-code', { method: 'POST' });
+            const d = await r.json();
+            if (r.ok && d.code) {
+              const box = document.createElement('div');
+              box.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:rgba(8,8,14,.88);display:flex;align-items:center;justify-content:center;padding:16px;';
+              box.innerHTML = '<div style="background:#1e1e30;color:#eee;border:2px solid #f5c542;border-radius:16px;padding:28px;max-width:420px;width:100%;text-align:center;font-family:system-ui,sans-serif;">'
+                + '<div style="font-size:40px">☄️</div><div style="font-size:20px;font-weight:800;color:#f5c542;margin:6px 0">Sign in to Comet</div>'
+                + '<div style="font-size:15px;opacity:.85">Type this code into Comet. It works once and expires in 10 minutes.</div>'
+                + '<div style="font-size:38px;font-weight:900;letter-spacing:6px;color:#f5c542;margin:18px 0">' + d.code + '</div>'
+                + '<button style="background:#f5c542;color:#191920;border:none;border-radius:12px;padding:12px 28px;font-size:16px;font-weight:800;cursor:pointer">Done</button></div>';
+              box.querySelector('button').onclick = () => box.remove();
+              box.onclick = (e) => { if (e.target === box) box.remove(); };
+              document.body.appendChild(box);
+            } else alert(d.error || 'Could not make a code — try again.');
+          } catch (e) { alert('Could not make a code — check your connection.'); }
+          comet.disabled = false; comet.textContent = '☄️ Comet code';
+        };
+        document.getElementById('account-bar').appendChild(comet);
         const out = document.createElement('button');
         out.textContent = 'Sign out';
         out.style.cssText = 'margin-left:auto;background:#33334f;color:#eee;border:1px solid #55557a;border-radius:8px;padding:6px 14px;cursor:pointer;font-size:14px;';
