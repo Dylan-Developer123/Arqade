@@ -1553,6 +1553,30 @@ async function main() {
         await db.prepare('UPDATE users SET orbs = ? WHERE id = ?').run(newBal, targetId);
         return res.json({ ok: true, username: targetName, orbs: newBal, mode });
       }
+      case 'players': {
+        // Admin players list (Dylan's ask, 2026-12-10): every account, oldest
+        // first. Never includes password hashes. Email is owner-only — other
+        // tag-holders see names/tags/balances, not players' email addresses.
+        const rows = await db.prepare(
+          'SELECT id, username, display_name, email, is_owner, is_admin, is_moderator, is_developer, banned, coins, orbs, created_at FROM users ORDER BY id ASC LIMIT 500'
+        ).all();
+        const players = rows.map(u => ({
+          id: u.id,
+          username: u.username,
+          displayName: u.display_name,
+          email: req.user.is_owner ? (u.email || '') : '',
+          isOwner: !!u.is_owner,
+          isAdmin: !!u.is_admin,
+          isModerator: !!u.is_moderator,
+          isDeveloper: !!u.is_developer,
+          banned: !!u.banned,
+          coins: u.coins || 0,
+          orbs: u.orbs || 0,
+          joined: u.created_at || '',
+          online: online.has(u.id) || pursuit.has(u.id),
+        }));
+        return res.json({ ok: true, count: players.length, players });
+      }
       case 'resetScore': {
         // Per-game admin: clear the caller's own best score in one game.
         const game = String(req.body.game || '');
