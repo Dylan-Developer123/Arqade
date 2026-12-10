@@ -12,12 +12,34 @@ try { ARQ_EMBEDDED = window.self !== window.top; } catch (e) { ARQ_EMBEDDED = tr
 var arqMemToken = '';
 function arqGetToken() {
   if (arqMemToken) return arqMemToken;
-  try { return localStorage.getItem('arq_sess') || ''; } catch (e) { return ''; }
+  try { return localStorage.getItem('arq_sess') || ''; } catch (e) {}
+  try { return sessionStorage.getItem('arq_sess') || ''; } catch (e) { return ''; }
 }
 function arqSetToken(t) {
   arqMemToken = t || '';
   try { if (t) localStorage.setItem('arq_sess', t); else localStorage.removeItem('arq_sess'); } catch (e) {}
+  try { if (t) sessionStorage.setItem('arq_sess', t); else sessionStorage.removeItem('arq_sess'); } catch (e) {}
 }
+// Embed hand-off (2026-11-29): inside the Squarespace iframe Safari throws away
+// cookies AND storage between page loads, so a sign-in looked successful and
+// the very next page was signed out again. The token now also rides in the URL
+// hash across the navigation right after sign-in (and across in-embed link
+// taps); every page adopts it from the hash on load and scrubs it from the
+// address bar immediately.
+function arqAdoptHashToken() {
+  try {
+    var m = /__arq=([0-9a-f]{64})/.exec(location.hash || '');
+    if (!m) return;
+    arqSetToken(m[1]);
+    history.replaceState(null, '', location.pathname + location.search);
+  } catch (e) {}
+}
+arqAdoptHashToken();
+function arqHashSuffix() {
+  var t = arqGetToken();
+  return (ARQ_EMBEDDED && t) ? '#__arq=' + t : '';
+}
+document.addEventListener('pointerdown', function () { try { arqStorageAccess(); } catch (e) {} }, true);
 var arqSATries = 0;
 function arqStorageAccess() {
   try {
@@ -333,7 +355,8 @@ try { arqApplyAppearance(); } catch (e) {}
         });
         const data = await r.json().catch(() => ({}));
         if (!r.ok) { err(data.error || 'Something went wrong — try again.'); btn.disabled = false; return; }
-        opts.onSuccess();
+        if (data.sessionToken) arqSetToken(data.sessionToken); // save it HERE, synchronously — the old code raced the page change and lost it
+        opts.onSuccess(data.sessionToken || '');
       } catch (e) { err('Network problem — check your connection and try again.'); btn.disabled = false; }
     };
     q('.go').addEventListener('click', submit);
@@ -347,15 +370,25 @@ try { arqApplyAppearance(); } catch (e) {}
   }
   function showPlayGate() {
     if (document.getElementById('arq-play-gate')) return;
-    makeAuthOverlay('arq-play-gate', { dismissible: false, backLink: true, startMode: 'signin', onSuccess: () => location.reload() });
+    makeAuthOverlay('arq-play-gate', { dismissible: false, backLink: true, startMode: 'signin', onSuccess: (tok) => { if (tok && ARQ_EMBEDDED) { try { history.replaceState(null, '', location.pathname + location.search + '#__arq=' + tok); } catch (e) {} } location.reload(); } });
   }
   // Dylan's rule (2026-11-28): clicking Play Now as a guest pops the create/sign-in
   // form up immediately, right on the portal — after signing in you go straight
   // to the game you tapped.
   function showAuthPopup(targetHref) {
     if (document.getElementById('arq-auth-popup') || document.getElementById('arq-play-gate')) return;
-    makeAuthOverlay('arq-auth-popup', { dismissible: true, backLink: false, startMode: 'signin', onSuccess: () => { if (targetHref) location.href = targetHref; else location.reload(); } });
+    makeAuthOverlay('arq-auth-popup', { dismissible: true, backLink: false, startMode: 'signin', onSuccess: (tok) => { if (targetHref) location.href = targetHref + (tok && ARQ_EMBEDDED ? '#__arq=' + tok : ''); else { if (tok && ARQ_EMBEDDED) { try { history.replaceState(null, '', location.pathname + location.search + '#__arq=' + tok); } catch (e) {} } location.reload(); } } });
   }
+  // Inside the embed, plain link taps would lose the session token (Safari
+  // discards the iframe's storage between loads) — tape it onto the link's
+  // hash so the next page can adopt it. First-party browsing is untouched.
+  document.addEventListener('click', (e) => {
+    if (!ARQ_EMBEDDED || !arqGetToken()) return;
+    const a = e.target && e.target.closest ? e.target.closest('a[href^="/"]') : null;
+    if (!a) return;
+    const href = a.getAttribute('href') || '';
+    if (href.indexOf('#') === -1 && !href.startsWith('//')) a.setAttribute('href', href + arqHashSuffix());
+  }, true);
   function armPlayNowPopup() {
     document.addEventListener('click', (e) => {
       const a = e.target && e.target.closest ? e.target.closest('a.card, #continueSlot a') : null;
@@ -400,6 +433,12 @@ try { arqApplyAppearance(); } catch (e) {}
   #arq-admin .game-row span { flex: 1; font-size: 13.5px; }
   #arq-admin .game-row button { padding: 5px 9px; font-size: 12.5px; }
   #arq-admin .close { float: right; background: none; border: none; color: #eee; font-size: 17px; cursor: pointer; padding: 0 2px; }
+  #arq-admin #arq-players { max-height: 264px; overflow-y: auto; border: 1px solid #55557a; border-radius: 10px; background: #12121c; }
+  #arq-admin .player-row { display: block; width: 100%; text-align: left; background: none; border: none; border-bottom: 1px solid #2a2a44; border-radius: 0; color: #eee; padding: 8px 10px; cursor: pointer; }
+  #arq-admin .player-row:last-child { border-bottom: none; }
+  #arq-admin .player-row .pname { font-size: 14px; font-weight: 800; }
+  #arq-admin .player-row .pmeta { font-size: 12px; opacity: .72; margin-top: 1px; word-break: break-all; }
+  #arq-admin .player-row .pbanned { color: #ff8a8a; font-weight: 800; }
   `;
   const style = document.createElement('style');
   style.textContent = css;
@@ -417,6 +456,13 @@ try { arqApplyAppearance(); } catch (e) {}
     <button class="close" title="Close">✕</button>
     <h3>🔧 Admin panel</h3>
     <div class="who">Signed in as <b></b> — one account for the whole site. Each game has its own panel below.</div>
+    <h4>👥 Players <span id="arq-players-count"></span></h4>
+    <div class="row">
+      <input id="arq-players-search" placeholder="🔎 Search players…">
+      <button id="arq-players-refresh">↻ Refresh</button>
+    </div>
+    <div id="arq-players"><div class="who" style="padding:8px 10px;">Tap Refresh to load every account.</div></div>
+    <div class="who">Tap a player to fill their username into the gift / Orbs / ban / tag boxes below.</div>
     <h4>⛏️ Mining Simulator</h4>
     <div class="row">
       <button data-cmd="coins">+1M coins</button>
@@ -506,7 +552,76 @@ try { arqApplyAppearance(); } catch (e) {}
     return d;
   }
 
-  btn.onclick = () => { renderHooks(); panel.style.display = panel.style.display === 'none' ? 'block' : 'none'; };
+  // 👥 Players list — every account, from the server (admin-gated there).
+  // Loaded the first time the panel opens, then only on Refresh.
+  let arqPlayers = null;
+  function renderPlayers() {
+    const box = panel.querySelector('#arq-players');
+    const q = panel.querySelector('#arq-players-search').value.trim().toLowerCase();
+    box.innerHTML = '';
+    if (!arqPlayers) { box.innerHTML = '<div class="who" style="padding:8px 10px;">Loading players…</div>'; return; }
+    const shown = arqPlayers.filter(p => !q ||
+      p.displayName.toLowerCase().includes(q) ||
+      p.username.toLowerCase().includes(q) ||
+      (p.email || '').toLowerCase().includes(q));
+    panel.querySelector('#arq-players-count').textContent = '(' + arqPlayers.length + ')';
+    if (!shown.length) { box.innerHTML = '<div class="who" style="padding:8px 10px;">No players match that search.</div>'; return; }
+    for (const p of shown) {
+      const row = document.createElement('button');
+      row.className = 'player-row';
+      const tags = [p.isOwner && '👑', p.isAdmin && '🛠️', p.isModerator && '🛡️', p.isDeveloper && '💻'].filter(Boolean).join(' ');
+      const name = document.createElement('div');
+      name.className = 'pname';
+      name.textContent = (p.online ? '🟢 ' : '') + p.displayName + (tags ? ' ' + tags : '');
+      const meta = document.createElement('div');
+      meta.className = 'pmeta';
+      const joined = p.joined ? String(p.joined).slice(0, 10) : '';
+      meta.textContent = '@' + p.username +
+        (p.email ? ' · ' + p.email : '') +
+        ' · 🪙 ' + Number(p.coins || 0).toLocaleString() +
+        ' · Orbs ' + Number(p.orbs || 0).toLocaleString() +
+        (joined ? ' · joined ' + joined : '');
+      row.appendChild(name);
+      row.appendChild(meta);
+      if (p.banned) {
+        const b = document.createElement('div');
+        b.className = 'pmeta pbanned';
+        b.textContent = '🚫 BANNED';
+        row.appendChild(b);
+      }
+      row.onclick = () => {
+        for (const sel of ['#arq-gift-user', '#arq-reset', '#arq-orbs-user', '#arq-ban', '#arq-tag-user']) {
+          const el = panel.querySelector(sel);
+          if (el) el.value = p.username;
+        }
+        status('👤 Selected @' + p.username + ' — username filled in below.');
+      };
+      box.appendChild(row);
+    }
+  }
+  async function loadPlayers() {
+    try {
+      const d = await admin('players', {});
+      arqPlayers = Array.isArray(d.players) ? d.players : [];
+      renderPlayers();
+    } catch (ex) {
+      panel.querySelector('#arq-players').innerHTML = '';
+      const err = document.createElement('div');
+      err.className = 'who';
+      err.style.padding = '8px 10px';
+      err.textContent = '⚠️ ' + ex.message;
+      panel.querySelector('#arq-players').appendChild(err);
+    }
+  }
+  panel.querySelector('#arq-players-refresh').onclick = loadPlayers;
+  panel.querySelector('#arq-players-search').addEventListener('input', renderPlayers);
+
+  btn.onclick = () => {
+    renderHooks();
+    const opening = panel.style.display === 'none';
+    panel.style.display = opening ? 'block' : 'none';
+    if (opening && !arqPlayers) loadPlayers();
+  };
   panel.querySelector('.close').onclick = () => { panel.style.display = 'none'; };
 
   panel.querySelectorAll('[data-cmd]').forEach(b => {
