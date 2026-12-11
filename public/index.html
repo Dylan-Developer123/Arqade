@@ -143,7 +143,6 @@
         el.innerHTML = `👤 Signed in as <b></b><span style="color:#f5c542;font-weight:bold;"></span> — one account for every game here.`;
         el.querySelector('b').textContent = user.displayName;
         el.querySelector('span').textContent = tagText(user);
-        const sh=document.getElementById('start-here'); if(sh) sh.style.display='none';
         const hs = document.getElementById('header-signin');
         if (hs) { hs.textContent = user.displayName; hs.href = '/games/settings'; paintNameEl(hs, user.nameColor); }
         if (user.title) el.querySelector('span').textContent += ' · ' + user.title;
@@ -240,23 +239,6 @@
   })();
 </script>
 <main>
-  <section id="start-here" style="background:linear-gradient(180deg,#23233f,#1b1b2d);border:2px solid #f5c542;border-radius:18px;padding:24px 22px;margin-bottom:26px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.35);">
-    <div style="font-size:30px;font-weight:900;color:#f5c542;line-height:1.2;">🎮 New here? Start here</div>
-    <p style="font-size:17px;opacity:.92;margin:10px auto 18px;max-width:640px;line-height:1.5;">Arqade is <b>17 free games in your browser</b> — no downloads. One free account plays every game and saves your progress.</p>
-    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:18px;">
-      <div style="flex:1 1 180px;max-width:260px;background:#14141f;border:1px solid #34345a;border-radius:14px;padding:14px;"><div style="font-size:24px;font-weight:900;color:#f5c542;">1</div><b>Pick a game below</b><div style="opacity:.8;font-size:14px;margin-top:4px;">Tap any card — Featured games are the best place to start.</div></div>
-      <div style="flex:1 1 180px;max-width:260px;background:#14141f;border:1px solid #34345a;border-radius:14px;padding:14px;"><div style="font-size:24px;font-weight:900;color:#f5c542;">2</div><b>Create your free account</b><div style="opacity:.8;font-size:14px;margin-top:4px;">It pops up when you tap a game. One account for everything.</div></div>
-      <div style="flex:1 1 180px;max-width:260px;background:#14141f;border:1px solid #34345a;border-radius:14px;padding:14px;"><div style="font-size:24px;font-weight:900;color:#f5c542;">3</div><b>Play &amp; earn Orbs</b><div style="opacity:.8;font-size:14px;margin-top:4px;">Daily tasks in the Orb Shop earn Orbs for colors, titles &amp; 2X passes.</div></div>
-    </div>
-    <a href="#featured" style="display:inline-block;background:linear-gradient(180deg,#ffd95e,#f0bd2e);color:#191920;font-weight:900;font-size:18px;text-decoration:none;padding:14px 34px;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.35);">▶ See the games</a>
-    <div style="margin-top:16px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;font-size:14px;font-weight:700;">
-      <a href="#featured" style="color:#f5c542;text-decoration:none;border:1px solid #92600e;border-radius:999px;padding:6px 14px;">🔥 Featured</a>
-      <a href="#more-games" style="color:#eee;text-decoration:none;border:1px solid #55557a;border-radius:999px;padding:6px 14px;">🎲 All games</a>
-      <a href="/games/shop" style="color:#eee;text-decoration:none;border:1px solid #55557a;border-radius:999px;padding:6px 14px;">🛒 Orb Shop</a>
-      <a href="/games/chat" style="color:#eee;text-decoration:none;border:1px solid #55557a;border-radius:999px;padding:6px 14px;">💬 Chat</a>
-      <a href="/games/settings" style="color:#eee;text-decoration:none;border:1px solid #55557a;border-radius:999px;padding:6px 14px;">⚙️ Settings</a>
-    </div>
-  </section>
   <div id="continueSlot" style="margin-bottom:18px;"></div>
   <script>
   (function () {
