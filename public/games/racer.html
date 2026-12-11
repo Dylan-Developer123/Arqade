@@ -867,6 +867,17 @@
   }
   function nearestLane(x) { var b = 0, bd = 1e9; for (var i = 0; i < 3; i++) { var d = Math.abs(LANES[i] - x); if (d < bd) { bd = d; b = i; } } return b; }
   function laneFree(li, z) { for (var i = 0; i < traffic.length; i++) { var o = traffic[i]; if (o.active && Math.abs(o.z - z) < 17 && Math.abs(o.x - LANES[li]) < 1.6) return false; } return true; }
+  // Dylan bug: traffic must never lane-change into the player. A lane is unsafe if the
+  // player is in/steering into it within a speed-scaled danger zone around the car.
+  function playerBlocksLane(laneX, carZ, carSpeed) {
+    var closing = speed - carSpeed; // >0: player catching up
+    var danger = 24 + Math.max(0, closing) * 1.7; // metres ahead that count as too close
+    if (carZ < -danger || carZ > 14) return false; // far ahead or already behind player
+    if (Math.abs(playerX - laneX) < 2.3) return true;
+    if (Math.abs(targetX - laneX) < 1.9 && carZ > -danger * 0.85) return true; // player steering in
+    return false;
+  }
+  function laneChangeSafe(c, nl) { return laneFree(nl, c.z) && !playerBlocksLane(LANES[nl], c.z, c.speed); }
 
 
   // ================= v2 graphics: skyline, billboards, arches, weather, particles =================
@@ -978,8 +989,11 @@
       if(state==='play'){var target=(20+Math.min(34,elapsed*0.22))*r.def.skill*(0.94+0.1*Math.sin(elapsed*0.35+r.phase));
         target*=MODES[mode].speed;var gap=r.dist-dist;if(gap>260)target*=0.9;if(gap<-260)target*=1.12;
         r.speed+=(target-r.speed)*Math.min(1,dt*0.8);r.dist+=r.speed*dt;
-        if(Math.random()<dt*0.14)r.targetX=LANES[Math.floor(Math.random()*3)];
-        r.x+=(r.targetX-r.x)*Math.min(1,dt*1.6);}
+        if(Math.random()<dt*0.14){var cand=LANES[Math.floor(Math.random()*3)];var rgap=r.dist-dist;
+          if(!(Math.abs(rgap)<42&&(Math.abs(playerX-cand)<2.3||Math.abs(targetX-cand)<1.9)))r.targetX=cand;}
+        var nx=r.x+(r.targetX-r.x)*Math.min(1,dt*1.6);
+        if(Math.abs(r.dist-dist)<18&&Math.abs(nx-playerX)<Math.abs(r.x-playerX)&&Math.abs(nx-playerX)<2.1)nx=r.x; // hold, never drift into player
+        r.x=nx;}
       var rz=-(r.dist-dist);r.g.position.set(r.x,0,Math.max(-240,Math.min(16,rz)));
       r.g.visible=r.g.visible&&rz>-245&&rz<17;
       var ws=r.g.userData.wheels;for(var wi=0;wi<ws.length;wi++)ws[wi].rotation.x-=(r.speed*dt)/0.37;
@@ -1060,8 +1074,13 @@
         c.x += c.crashDir * dt * 5.5; c.spin += dt * 4.5 * c.crashDir;
         c.g.rotation.y = c.spin;
       } else if (c.lc) {
+        // abort back to the origin lane if the player arrives in the target lane
+        if (!c.lc.abort && c.lc.t < 0.55 && playerBlocksLane(c.lc.to, c.z, c.speed) && !playerBlocksLane(c.lc.from, c.z, c.speed)) {
+          c.lc = { from: c.x, to: c.lc.from, t: 0, dur: 0.9, abort: true };
+        }
         c.lc.t += dt / c.lc.dur;
-        var k = c.lc.t >= 1 ? 1 : c.lc.t * c.lc.t * (3 - 2 * c.lc.t);
+        var lt = Math.max(0, Math.min(1, c.lc.t));
+        var k = lt * lt * (3 - 2 * lt);
         c.x = c.lc.from + (c.lc.to - c.lc.from) * k;
         c.g.userData.blink.visible = (performance.now() % 420) < 210;
         if (c.lc.t >= 1) { c.lc = null; c.g.userData.blink.visible = false; c.lcT = 4 + Math.random() * 8; }
@@ -1071,7 +1090,7 @@
           c.lcT = 4 + Math.random() * 8;
           var dir = Math.random() < 0.5 ? -1 : 1;
           var nl = nearestLane(c.x) + dir;
-          if (nl >= 0 && nl <= 2 && laneFree(nl, c.z)) c.lc = { from: c.x, to: LANES[nl], t: 0, dur: 1.5 };
+          if (nl >= 0 && nl <= 2 && laneChangeSafe(c, nl)) c.lc = { from: c.x, to: LANES[nl], t: -0.22, dur: 1.7 }; // t<0 = blinker warning first
         }
       }
       c.z += (speed - c.speed) * dt;
