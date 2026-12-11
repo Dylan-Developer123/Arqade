@@ -18,7 +18,7 @@ Last updated: 2026-12-10
 - `public/games/bloxcraft.html` — Bloxcraft (own `pollPad` controller loop: sticks + triggers)
 - `public/games/pursuit3d.html` + `pursuit3d-world.js` + `pursuit3d-b.js` — City Pursuit 3D
 - Other pages in `public/games/`: chat, settings, feedback, meteor, clickersim, racer, lander, browser, and the 2D games
-- `public/games/racer.html` — Turbo Racer 3D (score key `racer`): Dec 10 quality pass — interactive 5-step first-run tutorial (localStorage `turbo-racer-3d-tutorial-v1`, skippable/replayable), countdown, pause + auto-pause, navy/gold HUD/screens, boost flames/flashes, extra biome props, fair-spawn guarantee, FPS quality fallback. Mirrored in the CrazyGames standalone package (SDK/local best/no branding); account gate + score POST unchanged. Pushed live Dec 10; Dylan iPad-tested it and 3 fixes followed same night: step-5 card auto-dismisses after 4s (real timer, pause-safe), pause/game-over overlays z-index above tutorial card (card hidden on pause, restored on resume), Safari pinch/double-tap zoom blocked (gesturestart/gesturechange preventDefault, multi-touch touchmove guard, canvas touch-action:none). Headless-verified: pause screenshot preview/13, step-5 dismiss ~4s, dots complete, localStorage done
+- `public/games/racer.html` — Turbo Racer 3D (score key `racer`): Dec 11 mega upgrade post-CrazyGames-rejection — city highway environment (skyline/gantries/streetlights/palms/barriers/billboards/grandstand), reflective paint/underglow/headlights, crash flip-roll + damage visuals, modes Cruise/Pro/Time Trial, garage paints+tune (coin bank localStorage), pickups/turbo meter/missions/daily/checkpoints, rain weather, 3 cameras, WebAudio sound + mute, quality auto-scale. **Multiplayer**: server.js `?game=racer` WS room (lobby/ready/first-to-3000m/results, connection-keyed so same account can test two tabs); client in racer.html (MP_ENABLED true Arqade / false CrazyGames standalone, AI rivals solo + in CG build). Mirrored in CrazyGames package; account gate + score POST unchanged
 
 ## 3. Data, APIs & State
 - Tables: users (with `orbs` balance), scores (float), game_likes, feedback, chat_servers, orb_tasks, orb_games, orb_owned, orb_equip, stripe_events
@@ -33,6 +33,6 @@ Last updated: 2026-12-10
 - Controller mapping: left stick + D-pad → WASD + arrow keys; A=Space, B=Esc, X=F, Y=E, Start=Enter; right stick drives a cursor, A clicks at it
 
 ## 4. Working vs. Next Steps / Bugs
-- Working: portal "New here? Start here" box for ad visitors (3 steps + quick links, hides when signed in, 2026-12-10); Orbs + Shop app, controller support on every game, Mining Simulator Arqade retheme, Bloxcraft 4.0 (landmarks, animals, day/night), City Pursuit HDR bloom graphics
+- Working: Orbs + Shop app, controller support on every game, Mining Simulator Arqade retheme, Bloxcraft 4.0 (landmarks, animals, day/night), City Pursuit HDR bloom graphics
 - Next: switching money purchases on is parent-gated — needs a Stripe account, `STRIPE_SECRET_KEY` + `STRIPE_WEBHOOK_SECRET` in the server environment, and the webhook registered in Stripe
 - Open: Bloxcraft stairs not built (needs new geometry); voice chat never tested with a real microphone; arqade.io domain purchase still pending
