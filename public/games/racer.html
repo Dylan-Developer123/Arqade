@@ -843,25 +843,62 @@
     }
     return null;
   }
+
+  // Dylan rule: 3 cars can NOT block the road — always one open lane.
+  function laneOccupied(li,z,win,ignore){
+    for(var i=0;i<traffic.length;i++){var o=traffic[i];
+      if(!o.active||o.crashed||o===ignore)continue;
+      var ox=(o.lc&&o.lc.t>0.25)?o.lc.to:o.x; // lane-changers count where they're heading
+      if(Math.abs(o.z-z)<win&&Math.abs(ox-LANES[li])<1.7)return o;}
+    return null;
+  }
+  function wouldBlockRoad(z,lane,ignore){
+    var win=30; // stagger window: cars within 30m count as one wall
+    for(var li=0;li<3;li++){ if(li===lane)continue; if(!laneOccupied(li,z,win,ignore))return false; }
+    return true; // other two lanes taken here -> adding this car walls the road
+  }
+  function breakWalls(){
+    for(var pass=0;pass<8;pass++){
+      var broke=false;
+      for(var i=0;i<traffic.length;i++){var c=traffic[i];
+        if(!c.active||c.crashed||c.z>0)continue;
+        var blocked=[0,1,2].map(function(li){return laneOccupied(li,c.z,18,null);});
+        if(blocked[0]&&blocked[1]&&blocked[2]){
+          // full wall: stagger the blocker furthest from the player's lane, hard
+          var pl=nearestLane(playerX), victim=null,bd=-1;
+          blocked.forEach(function(o,li){var d=Math.abs(li-pl);if(d>bd){bd=d;victim=o;}});
+          if(victim){ victim.lc=null; if(victim.z<-40)victim.z-=55; else {victim.z-=26;victim.escapeT=2.2;} broke=true; }
+          break;
+        }
+      }
+      if(!broke)return;
+    }
+  }
   function trySpawn() {
-    var lane = Math.floor(Math.random() * 3), i, c;
-    var z0 = -(245 + Math.random() * 55);
-    for (i = 0; i < traffic.length; i++) { c = traffic[i]; if (c.active && Math.abs(c.z - z0) < 24 && Math.abs(c.x - LANES[lane]) < 1.5) return; }
+    var z0 = -(245 + Math.random() * 55), i, c;
+    var order=[0,1,2].sort(function(){return Math.random()-0.5;}), lane=-1;
+    for(var oi=0;oi<3;oi++){var cand=order[oi],busy=false;
+      for (i = 0; i < traffic.length; i++) { c = traffic[i]; if (c.active && Math.abs(c.z - z0) < 24 && Math.abs(c.x - LANES[cand]) < 1.5) busy=true; }
+      if(!busy&&!wouldBlockRoad(z0,cand,null)){lane=cand;break;}
+    }
+    if(lane<0)return; // every lane would wall the road here — skip this spawn
     spawnCar(z0, lane);
     if (state === 'play' && !tut.active && elapsed > 18 && Math.random() < 0.24*MODES[mode].traffic) {
       var lane2 = (lane + 1 + Math.floor(Math.random() * 2)) % 3;
-      var lane3 = 3 - lane - lane2; // the one lane that must stay open
-      if (laneFree(lane3, z0)) spawnCar(z0 + (Math.random() * 14 - 7), lane2);
+      var z2 = z0 + (Math.random() * 14 - 7);
+      if (!wouldBlockRoad(z2,lane2,null)&&laneFree(lane2,z2)) spawnCar(z2, lane2);
     }
   }
   function scatterTraffic() {
     var bands = [60, 105, 150, 200, 250, 300];
     for (var n = 0; n < bands.length; n++) {
       var lane = Math.floor(Math.random() * 3);
-      spawnCar(-(bands[n] + Math.random() * 10), lane);
+      var zb=-(bands[n] + Math.random() * 10);
+      if(!wouldBlockRoad(zb,lane,null))spawnCar(zb, lane);
       if (Math.random() < 0.3) {
         var lane2 = (lane + 1 + Math.floor(Math.random() * 2)) % 3;
-        spawnCar(-(bands[n] + Math.random() * 10 - 5), lane2);
+        var zb2=zb-5+Math.random()*6;
+        if(!wouldBlockRoad(zb2,lane2,null))spawnCar(zb2, lane2);
       }
     }
   }
@@ -877,7 +914,7 @@
     if (Math.abs(targetX - laneX) < 1.9 && carZ > -danger * 0.85) return true; // player steering in
     return false;
   }
-  function laneChangeSafe(c, nl) { return laneFree(nl, c.z) && !playerBlocksLane(LANES[nl], c.z, c.speed); }
+  function laneChangeSafe(c, nl) { return laneFree(nl, c.z) && !playerBlocksLane(LANES[nl], c.z, c.speed) && !wouldBlockRoad(c.z, nl, c); }
 
 
   // ================= v2 graphics: skyline, billboards, arches, weather, particles =================
@@ -1098,6 +1135,7 @@
     if (lives <= 0) gameOver();
   }
   function updateTraffic(dt) {
+    breakWalls();
     for (var i = 0; i < traffic.length; i++) {
       var c = traffic[i];
       if (!c.active) continue;
@@ -1125,6 +1163,7 @@
           if (nl >= 0 && nl <= 2 && laneChangeSafe(c, nl)) c.lc = { from: c.x, to: LANES[nl], t: -0.22, dur: 1.7 }; // t<0 = blinker warning first
         }
       }
+      if(c.escapeT>0){c.escapeT-=dt;c.z -= 14*dt;} // wall-breaker pulls ahead to open a gap
       c.z += (speed - c.speed) * dt;
       c.g.position.set(c.x, 0, c.z);
       var cws = c.g.userData.wheels, spin = (c.speed * dt) / 0.37;
