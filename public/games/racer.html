@@ -70,6 +70,9 @@
   #count { position:absolute; inset:0; z-index:7; display:none; align-items:center; justify-content:center; pointer-events:none; font-size:clamp(64px,14vw,128px); font-weight:900; font-style:italic; color:#ffd95e; text-shadow:0 5px 0 rgba(120,45,0,.8),0 16px 44px rgba(0,0,0,.7); }
   #count.show { display:flex; animation:countPop .62s ease-out; }
   @keyframes countPop { 0%{transform:scale(1.55);opacity:0} 28%{transform:scale(1);opacity:1} 100%{transform:scale(.94);opacity:.96} }
+  /* fix: tut-step5-autodismiss pause-over-tutorial no-pinch-zoom */
+  #pauseOv, #overOv { z-index:8; }
+  #gl canvas, #tut, #tut button { touch-action:none; -webkit-touch-callout:none; }
   #pauseBtn { position:absolute; top:10px; right:10px; z-index:6; display:none; width:42px; height:42px; border-radius:12px; border:1px solid rgba(245,197,66,.55); background:rgba(10,12,38,.78); color:#ffd95e; font-size:17px; font-weight:900; cursor:pointer; }
   @media (max-height:520px) { #hud > span{padding:3px 9px;font-size:13px} .ov p{font-size:14px} .chips{display:none} #tut{top:7px;padding:8px 13px} #tutTitle{font-size:19px} }
 </style>
@@ -788,11 +791,18 @@
   addEventListener('pointermove', function (e) { if (dragging) pointerToRoad(e); });
   addEventListener('pointerup', function () { dragging = false; });
   addEventListener('pointercancel', function () { dragging = false; });
+  // Block Safari pinch-zoom / double-tap zoom over the game (drag steering + buttons unaffected)
+  document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+  document.addEventListener('gesturechange', function (e) { e.preventDefault(); });
+  $('wrap').addEventListener('touchmove', function (e) { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive:false });
+  $('wrap').addEventListener('dblclick', function (e) { e.preventDefault(); });
 
 
   // ---------------- tutorial (interactive, first run + replayable) ----------------
   var TUT_KEY = 'turbo-racer-3d-tutorial-v1';
   var tut = { active:false, step:0, left:false, right:false, drag:false, boostT:0, brakeT:0, infoT:0 };
+  var tutTimer = null;
+  function tutClearTimer() { if (tutTimer) { clearTimeout(tutTimer); tutTimer = null; } }
   function tutDoneBefore() { try { return localStorage.getItem(TUT_KEY) === 'done'; } catch (e) { return false; } }
   function tutRemember() { try { localStorage.setItem(TUT_KEY, 'done'); } catch (e) {} }
   var TUT_STEPS = [
@@ -812,17 +822,23 @@
     for (var i = 0; i < dots.length; i++) dots[i].className = i < tut.step ? 'done' : (i === tut.step ? 'now' : '');
     $('tutNext').style.display = tut.step === TUT_STEPS.length - 1 ? 'inline-block' : 'none';
     el.classList.add('show');
+    if (tut.step === TUT_STEPS.length - 1 && state !== 'pause' && !tutTimer) {
+      tutTimer = setTimeout(function () { tutTimer = null; if (tut.active && tut.step === TUT_STEPS.length - 1) tutFinish('🎓 TUTORIAL COMPLETE!'); }, 4000);
+    }
   }
   function tutStart() {
     tut.active = true; tut.step = 0; tut.left = tut.right = tut.drag = false;
     tut.boostT = tut.brakeT = tut.infoT = 0; tutRender();
   }
   function tutFinish(msg) {
+    tutClearTimer();
+    var dots = $('tutDots').children;
+    for (var i = 0; i < dots.length; i++) dots[i].className = 'done';
     tut.active = false; tutRemember(); tutRender();
     if (msg) popup(msg);
   }
   function tutAdvance() {
-    tut.step++;
+    tut.step++; tut.infoT = 0;
     if (tut.step >= TUT_STEPS.length) tutFinish('🎓 TUTORIAL COMPLETE!');
     else tutRender();
   }
@@ -859,12 +875,15 @@
   function pauseGame() {
     if (state !== 'play' && state !== 'count') return;
     pausedFrom = state; state = 'pause'; clearInput();
+    tutClearTimer();
+    $('tut').classList.remove('show');
     $('pauseOv').style.display = 'flex'; $('pauseBtn').style.display = 'none';
   }
   function resumeGame() {
     if (state !== 'pause') return;
     state = pausedFrom || 'play'; pausedFrom = '';
     $('pauseOv').style.display = 'none'; $('pauseBtn').style.display = 'block';
+    if (tut.active) tutRender();
   }
 
   // ---------------- HUD & flow ----------------
