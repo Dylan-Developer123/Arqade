@@ -165,7 +165,7 @@
       <button class="selbtn on" data-mode="pro">🏎️ PRO</button>
       <button class="selbtn" data-mode="time">⏱️ TIME TRIAL</button>
     </div>
-    <div class="selrow" id="paintRow"><span class="lbl">Garage — paint</span></div>
+    <div class="selrow" id="paintRow"><span class="lbl">Garage — paint · ALL COLORS FREE 🎨</span></div>
     <div id="garageLine"></div>
     <div id="dailyLine"></div>
     <div class="btnrow">
@@ -221,7 +221,7 @@
   function lsGet(k,d){try{var v=localStorage.getItem(k);return v===null?d:JSON.parse(v);}catch(e){return d;}}
   function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
   var bank=lsGet('turbo-bank',0), tune=lsGet('turbo-tune',0), paintIdx=lsGet('turbo-paint',0), paintsOwned=lsGet('turbo-paints',[0]);
-  var PAINTS=[{n:'Crimson',c:0xa50d24,css:'#a50d24',cost:0},{n:'Solar Gold',c:0xf5c542,css:'#f5c542',cost:50},{n:'Ocean',c:0x0e7fd6,css:'#0e7fd6',cost:90},{n:'Violet Storm',c:0x7c3aed,css:'#7c3aed',cost:150},{n:'Mint Phantom',c:0x10b981,css:'#10b981',cost:220},{n:'Midnight Chrome',c:0x22242e,css:'#22242e',cost:320}];
+  var PAINTS=[{n:'Crimson',c:0xa50d24,css:'#a50d24',cost:0},{n:'Solar Gold',c:0xf5c542,css:'#f5c542',cost:0},{n:'Ocean',c:0x0e7fd6,css:'#0e7fd6',cost:0},{n:'Violet Storm',c:0x7c3aed,css:'#7c3aed',cost:0},{n:'Mint Phantom',c:0x10b981,css:'#10b981',cost:0},{n:'Midnight Chrome',c:0x22242e,css:'#22242e',cost:0}];
   var tuneCost=function(){return 80+tune*90;};
   // daily challenge (date-seeded, same for everyone today)
   var todayKey=new Date().toISOString().slice(0,10);
@@ -236,8 +236,8 @@
     var tb=$('tuneBtn'); if(tb)tb.onclick=function(){if(bank>=tuneCost()){bank-=tuneCost();tune++;lsSet('turbo-bank',bank);lsSet('turbo-tune',tune);popup('🔧 TUNE LV '+tune+'!');sfx('coin');}else{popup('Need '+tuneCost()+' 🪙 — grab coins!');sfx('bad');}refreshMeta();};
     var pr=$('paintRow');
     if(pr){var keep=pr.querySelector('.lbl');pr.innerHTML='';pr.appendChild(keep);
-      PAINTS.forEach(function(p,i){var b=document.createElement('button');b.className='swatch'+(i===paintIdx?' on':'');b.style.background=p.css;b.title=p.n+(paintsOwned.indexOf(i)>=0?'':' · '+p.cost+' coins');b.setAttribute('aria-label',p.n);
-        b.onclick=function(){if(paintsOwned.indexOf(i)>=0){paintIdx=i;}else if(bank>=p.cost){bank-=p.cost;paintsOwned.push(i);paintIdx=i;lsSet('turbo-bank',bank);lsSet('turbo-paints',paintsOwned);popup('🎨 '+p.n+' unlocked!');sfx('coin');}else{popup('🎨 '+p.n+' costs '+p.cost+' 🪙');sfx('bad');return;}lsSet('turbo-paint',paintIdx);applyPaint();refreshMeta();};
+      PAINTS.forEach(function(p,i){var b=document.createElement('button');b.className='swatch'+(i===paintIdx?' on':'');b.style.background=p.css;b.title=p.n+' · FREE';b.setAttribute('aria-label',p.n+' — free');
+        b.onclick=function(){paintIdx=i;if(paintsOwned.indexOf(i)<0){paintsOwned.push(i);lsSet('turbo-paints',paintsOwned);}popup('🎨 '+p.n+' — FREE!');sfx('coin');lsSet('turbo-paint',paintIdx);applyPaint();refreshMeta();};
         pr.appendChild(b);});
     }
   }
