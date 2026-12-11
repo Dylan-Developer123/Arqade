@@ -222,7 +222,7 @@
   function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
   var bank=lsGet('turbo-bank',0), tune=lsGet('turbo-tune',0), paintIdx=lsGet('turbo-paint',0), paintsOwned=lsGet('turbo-paints',[0]);
   var PAINTS=[{n:'Crimson',c:0xa50d24,css:'#a50d24',cost:0},{n:'Solar Gold',c:0xf5c542,css:'#f5c542',cost:0},{n:'Ocean',c:0x0e7fd6,css:'#0e7fd6',cost:0},{n:'Violet Storm',c:0x7c3aed,css:'#7c3aed',cost:0},{n:'Mint Phantom',c:0x10b981,css:'#10b981',cost:0},{n:'Midnight Chrome',c:0x22242e,css:'#22242e',cost:0}];
-  var tuneCost=function(){return 80+tune*90;};
+  var TUNE_MAX=10; var tuneCost=function(){return 0;}; tune=Math.min(tune,TUNE_MAX); // Dylan: no not-enough-money — tune-ups free
   // daily challenge (date-seeded, same for everyone today)
   var todayKey=new Date().toISOString().slice(0,10);
   var seedN=0; for(var si2=0;si2<todayKey.length;si2++)seedN=(seedN*31+todayKey.charCodeAt(si2))%9973;
@@ -232,8 +232,8 @@
   function dailyProgress(){return daily.k==='dist'?Math.floor(dist):daily.k==='near'?stats.near:daily.k==='coins'?stats.coins:score();}
   function refreshMeta(){
     var dl=$('dailyLine'); if(dl)dl.textContent=(dailyDone?'✅ Daily done! ':'📅 Daily: '+daily.label+'  ·  +150 🪙');
-    var gl=$('garageLine'); if(gl)gl.innerHTML='🪙 Bank: <b>'+bank+'</b> · 🔧 Tune Lv '+tune+' (faster + stronger turbo) <button class="selbtn" id="tuneBtn" style="padding:4px 11px;font-size:12px">TUNE UP · '+tuneCost()+' 🪙</button>';
-    var tb=$('tuneBtn'); if(tb)tb.onclick=function(){if(bank>=tuneCost()){bank-=tuneCost();tune++;lsSet('turbo-bank',bank);lsSet('turbo-tune',tune);popup('🔧 TUNE LV '+tune+'!');sfx('coin');}else{popup('Need '+tuneCost()+' 🪙 — grab coins!');sfx('bad');}refreshMeta();};
+    var gl=$('garageLine'); if(gl)gl.innerHTML='🪙 Bank: <b>'+bank+'</b> · 🔧 Tune Lv '+tune+' (faster + stronger turbo) <button class="selbtn" id="tuneBtn" style="padding:4px 11px;font-size:12px">'+(tune>=TUNE_MAX?'MAX TUNE ✓':'TUNE UP · FREE')+'</button>';
+    var tb=$('tuneBtn'); if(tb)tb.onclick=function(){if(tune<TUNE_MAX){tune++;lsSet('turbo-tune',tune);popup('🔧 TUNE LV '+tune+' — FREE!');sfx('coin');}else{popup('🔧 MAX TUNE ✓');sfx('click');}refreshMeta();};
     var pr=$('paintRow');
     if(pr){var keep=pr.querySelector('.lbl');pr.innerHTML='';pr.appendChild(keep);
       PAINTS.forEach(function(p,i){var b=document.createElement('button');b.className='swatch'+(i===paintIdx?' on':'');b.style.background=p.css;b.title=p.n+' · FREE';b.setAttribute('aria-label',p.n+' — free');
