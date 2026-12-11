@@ -1055,13 +1055,45 @@
     popup((crazy?'🤯 CRAZY CLOSE +':'NEAR MISS +') + pts + (combo > 1 ? '  ×' + combo : '')); flashFx(false); tutEvent('nearmiss');
     sfx('near'); spawnParticles(playerX,0.7,1.5,14,0xffd95e,5,3);
   }
+
+  // ---- 100 different crashes (Dylan) ----
+  // 10 crash styles x 10 variants = 100 named outcomes. Each id has its own
+  // roll/pitch/yaw turns, bounce, slide, final pose, smoke/sparks, shake, sound pitch.
+  var CRASH_STYLES=['Barrel Roll','End-over-End Flip','Flat Spin','Corkscrew','Roof Slide','Side Slam','Cartwheel','Bounce Flip','Backwards Slide','Pancake Landing'];
+  var CRASH_VARS=['Left','Right','Double','Triple','Slow-Mo','Violent','Sky-High','Lowrider','Smoky','Sparky'];
+  var lastCrashId=-1, crashFx=null, crashDur=1.5, crashSeen=lsGet('turbo-crashes-seen',[]);
+  function crashSpec(id){
+    var st=Math.floor(id/10), va=id%10, s=(id*37+11)%97/97, s2=(id*53+7)%89/89;
+    var roll=[1,0.15,0.1,1,0.5,0.35,1,0.75,0.12,0.5][st]*(va===2?2:va===3?3:1);
+    var pitch=[0.1,1,0.05,0.75,0.2,0.1,0.5,0.5,0.08,0.35][st]*(va===2?1.6:va===3?2.2:1);
+    var yaw=[0.25,0.15,1,0.75,0.5,0.4,0.3,0.35,0.5,0.2][st]*(va===2?2:va===3?3:1);
+    var pose=['side','roof','backwards','side','roof','side','upright','upright','backwards','roof'][st];
+    return {id:id,name:CRASH_VARS[va]+' '+CRASH_STYLES[st],style:st,variant:va,
+      roll:roll,pitch:pitch,yaw:yaw,pose:pose,
+      bounce:(va===6?2.6:va===7?0.45:0.8+s*1.1),bounces:1+(id%3),
+      slide:(1.2+s2*3.2)*(va===0?-1:1),dur:(va===4?2.3:va===5?1.05:1.35+s*0.5),
+      smoke:(va===8?1:0.35+s*0.5),sparks:(va===9?1:0.3+s2*0.55),fire:(va===5&&st%3===0)?1:0,
+      shake:0.55+s*0.85,sound:0.65+s2*0.9};
+  }
+  function pickCrash(impactSpeed,dx){
+    var seed=Math.floor(impactSpeed*3+Math.abs(dx)*17+dist*0.37+performance.now()/613+damage*29)%100;
+    if(seed===lastCrashId)seed=(seed+37)%100; // never the same crash twice in a row
+    lastCrashId=seed; return crashSpec(seed);
+  }
   function crash(c) {
+    var impact=speed, dx=c.x-playerX;
     c.crashed = true; c.crashDir = c.x >= playerX ? 1 : -1;
-    lives--; combo = 0; comboT = 0; shake = 0.9; invT = 3.2; speed = Math.min(speed, 9);
-    crashT = 1.5; crashDir = c.x >= playerX ? -1 : 1; damage = Math.min(3, damage + 1);
+    crashFx=pickCrash(impact,dx);
+    if(crashSeen.indexOf(crashFx.id)<0){crashSeen.push(crashFx.id);lsSet('turbo-crashes-seen',crashSeen);}
+    lives--; combo = 0; comboT = 0; shake = crashFx.shake; invT = 3.2; speed = Math.min(speed, 9);
+    crashDur = crashFx.dur; crashT = crashDur; crashDir = c.x >= playerX ? -1 : 1; damage = Math.min(3, damage + 1);
     hoodDamage.visible = damage >= 1; crack.visible = damage >= 2;
     paintShell.material = paintMat(damage >= 3 ? 0x4a2028 : PAINTS[paintIdx].c);
-    popup('💥 CRASH!'); flashFx(true); sfx('crash'); spawnParticles(playerX,0.8,0,42,0xff8c42,9,6); spawnParticles(playerX,0.5,0,24,0x9ca3af,6,3);
+    popup('💥 Crash #'+(crashFx.id+1)+' — '+crashFx.name+'!');
+    flashFx(true); noiseBurst(0.4,0.35,220*crashFx.sound); tone(90*crashFx.sound,0.4,'square',0.16,40*crashFx.sound);
+    spawnParticles(playerX,0.8,0,Math.round(20+44*crashFx.sparks),0xff8c42,9,6);
+    spawnParticles(playerX,0.5,0,Math.round(12+30*crashFx.smoke),0x9ca3af,6,3);
+    if(crashFx.fire)spawnParticles(playerX,1,0,36,0xff5722,5,7);
     hudLives();
     if (lives <= 0) gameOver();
   }
@@ -1271,7 +1303,7 @@
     state = 'over';
     $('finalLine').innerHTML = 'Final score <b style="color:#ffd95e;font-size:1.35em">' + score().toLocaleString() + '</b>';
     var rp2=racePosition();
-    $('finalChips').innerHTML = '<span>🏁 P'+rp2.pos+'/'+rp2.total+'</span><span>🛣️ ' + Math.floor(dist).toLocaleString() + ' m</span><span>💨 ' + stats.near + ' near misses</span><span>🪙 ' + stats.coins + ' coins</span><span>🚀 ' + Math.round(stats.top*2.237) + ' MPH top</span><span>' + MODES[mode].label + '</span><span>' + biomeLabel + '</span>';
+    $('finalChips').innerHTML = '<span>🏁 P'+rp2.pos+'/'+rp2.total+'</span><span>🛣️ ' + Math.floor(dist).toLocaleString() + ' m</span><span>💨 ' + stats.near + ' near misses</span><span>🪙 ' + stats.coins + ' coins</span><span>🚀 ' + Math.round(stats.top*2.237) + ' MPH top</span><span>' + MODES[mode].label + '</span><span>' + biomeLabel + '</span>'+(crashFx?'<span>💥 Crash #'+(crashFx.id+1)+' '+crashFx.name+' ('+crashSeen.length+'/100 seen)</span>':'');
     if(!mp.results)$('results').innerHTML='';
     bank+=coinsRun; lsSet('turbo-bank',bank);
     if(!dailyDone&&dailyProgress()>=daily.target){dailyDone=true;lsSet('turbo-daily-done',todayKey);bank+=150;lsSet('turbo-bank',bank);popup('📅 DAILY COMPLETE +150 🪙');sfx('win');}
@@ -1360,14 +1392,22 @@
     player.position.set(playerX, 0, 0);
     var pws = player.userData.wheels, pspin = (speed * dt) / 0.37;
     for (var wi3 = 0; wi3 < pws.length; wi3++) pws[wi3].rotation.x -= pspin;
-    if(crashT>0){crashT-=dt;var cp=1-Math.max(0,crashT)/1.5;
-      var rollA=Math.sin(cp*Math.PI)*(lives<=0?2.65:1.9)*crashDir;
-      player.rotation.z=rollA;player.rotation.x=Math.sin(cp*Math.PI*1.6)*0.55;
-      player.position.y=Math.sin(cp*Math.PI)*(lives<=0?1.5:0.95);
-      if(Math.random()<0.75)spawnParticles(playerX,0.9,0.6,3,0x6b7280,2.4,2.6);
-      if(crashT<=0&&lives>0){player.rotation.set(0,0,0);player.position.y=0;}
+    if(crashT>0&&crashFx){crashT-=dt;var cp=Math.min(1,1-Math.max(0,crashT)/crashDur);
+      var ce=1-Math.pow(1-cp,2.2); // ease-out tumble
+      var finalZ=crashFx.pose==='side'?crashDir*Math.PI/2:crashFx.pose==='roof'?Math.PI:0;
+      var finalY=crashFx.pose==='backwards'?Math.PI:0;
+      var rec=(lives>0&&cp>0.72)?(cp-0.72)/0.28:0; // survivors recover upright at the end
+      player.rotation.z=(crashDir*crashFx.roll*Math.PI*2*ce+finalZ*ce)*(1-rec);
+      player.rotation.x=(crashFx.pitch*Math.PI*2*ce)*(1-rec);
+      player.rotation.y=(crashDir*crashFx.yaw*Math.PI*2*ce+finalY*ce)*(1-rec);
+      player.position.y=Math.abs(Math.sin(cp*Math.PI*crashFx.bounces))*crashFx.bounce*(1-cp*0.55)+(crashFx.pose==='roof'||crashFx.pose==='side'?0.35*ce:0);
+      player.position.x=playerX+crashFx.slide*ce*(1-rec*0.7);
+      if(Math.random()<crashFx.smoke)spawnParticles(player.position.x,0.9,0.6,3,0x6b7280,2.4,2.6);
+      if(Math.random()<crashFx.sparks*0.7)spawnParticles(player.position.x,0.5,0,3,0xffb020,4,3);
+      if(crashFx.fire&&Math.random()<0.8)spawnParticles(player.position.x,1,0,4,0xff5722,2,5);
+      if(crashT<=0&&lives>0){player.rotation.set(0,0,0);player.position.y=0;player.position.x=playerX;}
     }
-    player.rotation.y = Math.max(-0.14, Math.min(0.14, -steer * 0.05)) + (crashT>0?Math.sin((1-crashT/1.5)*Math.PI)*0.8*crashDir:0);
+    if(crashT<=0)player.rotation.y = Math.max(-0.14, Math.min(0.14, -steer * 0.05));
     if(state==='play'&&Math.abs(steer)>1.15&&speed>26){stats.drift+=dt;spawnParticles(playerX-0.8,0.25,1.8,2,0xd6d3d1,2.2,1.6);spawnParticles(playerX+0.8,0.25,1.8,2,0xd6d3d1,2.2,1.6);if(Math.random()<dt*2)bonus+=2;}
     if(crashT<=0)player.rotation.z = Math.max(-0.09, Math.min(0.09, steer * 0.03)) + (Math.abs(playerX) > 5.0 && speed > 4 ? Math.sin(now * 0.09) * 0.006 : 0);
     player.visible = crashT>0 || !(invT > 0 && state === 'play' && (now % 220) < 110);
