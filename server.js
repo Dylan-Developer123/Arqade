@@ -1764,6 +1764,39 @@ async function main() {
   const wss = new WebSocket.Server({ server: httpServer, path: '/ws' });
   const online = new Map(); // userId -> { ws, username, displayName, x, y, stage, tags }
   const pursuit = new Map(); // City Pursuit room: userId -> { ws, username, displayName, tags, state }
+  const racers = new Map(); // Turbo Racer 3D live race room: connId -> { ws, id, name, ready, x, dist, speed, score, alive, color }
+  let raceState = 'lobby'; // lobby | racing | finished
+  let raceSeq = 0;
+  function racerList() {
+    return [...racers.values()].map((q) => ({ id: q.id, name: q.name, ready: q.ready, x: q.x, dist: q.dist, speed: q.speed, score: q.score, alive: q.alive, color: q.color }));
+  }
+  function toRacers(obj, except) {
+    const data = JSON.stringify(obj);
+    for (const q of racers.values()) {
+      if (q.id === except) continue;
+      if (q.ws.readyState === WebSocket.OPEN) q.ws.send(data);
+    }
+  }
+  function maybeStartRace() {
+    if (raceState === 'racing') return;
+    const list = [...racers.values()];
+    if (list.length >= 2 && list.every((q) => q.ready)) {
+      raceState = 'racing';
+      for (const q of list) { q.dist = 0; q.x = 0; q.speed = 0; q.score = 0; q.alive = true; q.finished = false; q.finishAt = 0; }
+      toRacers({ t: 'rstart', players: racerList() });
+      console.log(`[ws-racer] race started (${list.length} racers)`);
+    }
+  }
+  function finishRace() {
+    if (raceState !== 'racing') return;
+    raceState = 'lobby';
+    const results = [...racers.values()]
+      .map((q) => ({ id: q.id, name: q.name, dist: q.dist, score: q.score, finished: !!q.finished, finishAt: q.finishAt || 0 }))
+      .sort((a, b) => (b.finished - a.finished) || (a.finished && b.finished ? a.finishAt - b.finishAt : b.dist - a.dist));
+    for (const q of racers.values()) q.ready = false;
+    toRacers({ t: 'rfinish', results });
+    console.log('[ws-racer] race finished:', results.map((r) => r.name + ' ' + r.dist + 'm').join(', '));
+  }
   const lobbyRooms = new Map(); // Arqade Chat rooms: roomKey ('lobby' or 'srv:<id>') -> Map(userId -> { ws, displayName, tags, voiceOn, lastChat })
   function lobbyRoom(key) {
     let r = lobbyRooms.get(key);
@@ -1968,6 +2001,64 @@ async function main() {
           lobby.delete(userId);
           toLobby({ t: 'lleave', id: userId });
           if (lobby.size === 0 && roomKey !== 'lobby') lobbyRooms.delete(roomKey);
+        }
+      });
+      return;
+    }
+
+    if (gameParam === 'racer') {
+      // Turbo Racer 3D live race: lobby -> all ready -> first to 3000m (or last alive) wins.
+      // Keyed by connection (not userId) so Dylan can test with two tabs on one account.
+      const connId = userId + ':' + (++raceSeq);
+      const sameName = [...racers.values()].filter((q) => q.name.startsWith(user.display_name)).length;
+      const rp = {
+        ws, id: connId, userId,
+        name: user.display_name + (sameName ? ' (' + (sameName + 1) + ')' : ''),
+        ready: false, x: 0, dist: 0, speed: 0, score: 0, alive: true, color: 0x38bdf8,
+        finished: false, finishAt: 0,
+      };
+      racers.set(connId, rp);
+      console.log(`[ws-racer] ${rp.name} joined lobby (${racers.size} racers)`);
+      ws.send(JSON.stringify({ t: 'rwelcome', id: connId, players: racerList() }));
+      toRacers({ t: 'rjoin', player: { id: rp.id, name: rp.name, ready: false, dist: 0, color: rp.color } }, connId);
+      ws.on('message', (raw) => {
+        if (raw.length > 4000) return;
+        let msg;
+        try { msg = JSON.parse(raw); } catch (e) { return; }
+        const me = racers.get(connId);
+        if (!me || me.ws !== ws) return;
+        if (msg.t === 'rready') {
+          me.ready = !!msg.ready;
+          if (Number.isInteger(msg.color)) me.color = msg.color;
+          toRacers({ t: 'rupdate', player: { id: me.id, name: me.name, ready: me.ready, color: me.color } });
+          maybeStartRace();
+        } else if (msg.t === 'rpos' && raceState === 'racing') {
+          me.x = Math.max(-6, Math.min(6, +msg.x || 0));
+          me.dist = Math.max(me.dist, Math.min(100000, Math.max(0, msg.dist | 0)));
+          me.speed = Math.max(0, Math.min(200, msg.speed | 0));
+          me.score = Math.max(0, Math.min(10000000, msg.score | 0));
+          me.alive = msg.alive !== false;
+          toRacers({ t: 'rpos', id: me.id, x: me.x, dist: me.dist, speed: me.speed, score: me.score, alive: me.alive }, connId);
+          const alive = [...racers.values()].filter((q) => q.alive && !q.finished);
+          if (me.dist >= 3000 && !me.finished) { me.finished = true; me.finishAt = Date.now(); }
+          if (me.finished || alive.length <= 1) {
+            // give stragglers a short grace window, then publish results
+            if (!finishRace._t) finishRace._t = setTimeout(() => { finishRace._t = null; finishRace(); }, me.finished ? 4000 : 500);
+          }
+        } else if (msg.t === 'rfinish' && raceState === 'racing') {
+          me.dist = Math.max(me.dist, Math.min(100000, Math.max(0, msg.dist | 0)));
+          me.score = Math.max(me.score, Math.min(10000000, msg.score | 0));
+          if (me.dist >= 3000 && !me.finished) { me.finished = true; me.finishAt = Date.now(); }
+          if (me.finished && !finishRace._t) finishRace._t = setTimeout(() => { finishRace._t = null; finishRace(); }, 4000);
+        }
+      });
+      ws.on('close', () => {
+        if (racers.get(connId)?.ws === ws) {
+          racers.delete(connId);
+          toRacers({ t: 'rleave', id: connId });
+          console.log(`[ws-racer] ${rp.name} left (${racers.size} racers)`);
+          if (raceState === 'racing' && racers.size <= 1) finishRace();
+          else maybeStartRace();
         }
       });
       return;
