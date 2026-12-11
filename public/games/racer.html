@@ -222,7 +222,7 @@
   function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
   var bank=lsGet('turbo-bank',0), tune=lsGet('turbo-tune',0), paintIdx=lsGet('turbo-paint',0), paintsOwned=lsGet('turbo-paints',[0]);
   var PAINTS=[{n:'Crimson',c:0xa50d24,css:'#a50d24',cost:0},{n:'Solar Gold',c:0xf5c542,css:'#f5c542',cost:0},{n:'Ocean',c:0x0e7fd6,css:'#0e7fd6',cost:0},{n:'Violet Storm',c:0x7c3aed,css:'#7c3aed',cost:0},{n:'Mint Phantom',c:0x10b981,css:'#10b981',cost:0},{n:'Midnight Chrome',c:0x22242e,css:'#22242e',cost:0}];
-  var TUNE_MAX=10; var tuneCost=function(){return 0;}; tune=Math.min(tune,TUNE_MAX); // Dylan: no not-enough-money — tune-ups free
+  var TUNE_MAX=100; tune=Math.max(0,Math.min(tune,TUNE_MAX)); var BUILD='v2026.12.11 · Tune Lv100 FREE'; // Dylan: tune-ups always FREE, cap Lv100, no coin cost anywhere
   // daily challenge (date-seeded, same for everyone today)
   var todayKey=new Date().toISOString().slice(0,10);
   var seedN=0; for(var si2=0;si2<todayKey.length;si2++)seedN=(seedN*31+todayKey.charCodeAt(si2))%9973;
@@ -232,8 +232,8 @@
   function dailyProgress(){return daily.k==='dist'?Math.floor(dist):daily.k==='near'?stats.near:daily.k==='coins'?stats.coins:score();}
   function refreshMeta(){
     var dl=$('dailyLine'); if(dl)dl.textContent=(dailyDone?'✅ Daily done! ':'📅 Daily: '+daily.label+'  ·  +150 🪙');
-    var gl=$('garageLine'); if(gl)gl.innerHTML='🪙 Bank: <b>'+bank+'</b> · 🔧 Tune Lv '+tune+' (faster + stronger turbo) <button class="selbtn" id="tuneBtn" style="padding:4px 11px;font-size:12px">'+(tune>=TUNE_MAX?'MAX TUNE ✓':'TUNE UP · FREE')+'</button>';
-    var tb=$('tuneBtn'); if(tb)tb.onclick=function(){if(tune<TUNE_MAX){tune++;lsSet('turbo-tune',tune);popup('🔧 TUNE LV '+tune+' — FREE!');sfx('coin');}else{popup('🔧 MAX TUNE ✓');sfx('click');}refreshMeta();};
+    var gl=$('garageLine'); if(gl)gl.innerHTML='🪙 Bank: <b>'+bank+'</b> · 🔧 Tune Lv '+tune+'/100 (faster + stronger turbo) <button class="selbtn" id="tuneBtn" style="padding:4px 11px;font-size:12px">'+(tune>=TUNE_MAX?'MAX TUNE Lv100 ✓':'TUNE UP · FREE')+'</button>'+(tune<TUNE_MAX?' <button class="selbtn" id="tune10Btn" style="padding:4px 11px;font-size:12px">+10 · FREE</button>':'')+'<div style="font-size:10.5px;opacity:.75;margin-top:3px">'+BUILD+'</div>';
+    var tuneUp=function(n){if(tune<TUNE_MAX){tune=Math.min(TUNE_MAX,tune+n);lsSet('turbo-tune',tune);popup(tune>=TUNE_MAX?'🔧 MAX TUNE Lv100 ✓ — FREE!':'🔧 TUNE LV '+tune+'/100 — FREE!');sfx('coin');}else{popup('🔧 MAX TUNE Lv100 ✓');sfx('click');}refreshMeta();}; var tb=$('tuneBtn'); if(tb)tb.onclick=function(){tuneUp(1);}; var tb10=$('tune10Btn'); if(tb10)tb10.onclick=function(){tuneUp(10);};
     var pr=$('paintRow');
     if(pr){var keep=pr.querySelector('.lbl');pr.innerHTML='';pr.appendChild(keep);
       PAINTS.forEach(function(p,i){var b=document.createElement('button');b.className='swatch'+(i===paintIdx?' on':'');b.style.background=p.css;b.title=p.n+' · FREE';b.setAttribute('aria-label',p.n+' — free');
@@ -1330,9 +1330,9 @@
     var braking = (keys.down || tch.down) && state === 'play';
     if (state === 'play') {
       elapsed += dt; tutTick(dt);
-      cruise = (tut.active ? Math.min(21, 14 + elapsed * 0.35) : Math.min(58, 20 + elapsed * 0.22)) * MODES[mode].speed * (1+tune*0.025);
+      cruise = (tut.active ? Math.min(21, 14 + elapsed * 0.35) : Math.min(58, 20 + elapsed * 0.22)) * MODES[mode].speed * (1+0.6*Math.sqrt(tune/100));
       var target = cruise;
-      if (boosting) { target = cruise + 15 + tune*1.2; turbo=Math.max(0,turbo-dt*(26-tune*1.5)); } else if (braking) target = Math.max(9, cruise - 24);
+      if (boosting) { target = cruise + 15 + 18*Math.sqrt(tune/100); turbo=Math.max(0,turbo-dt*(26-14*Math.sqrt(tune/100))); } else if (braking) target = Math.max(9, cruise - 24);
       if(!boosting)turbo=Math.min(100,turbo+dt*2.2);
       stats.top=Math.max(stats.top,speed);
       if(mode==='time'){raceTimer-=dt;if(raceTimer<=0){raceTimer=0;popup('⏱️ TIME!');gameOver();}}
@@ -1355,7 +1355,7 @@
     // steering
     var dirIn = ((keys.right || tch.right) ? 1 : 0) - ((keys.left || tch.left) ? 1 : 0);
     if (dirIn !== 0) targetX = Math.max(-5.35, Math.min(5.35, targetX + dirIn * dt * (16 + speed * 0.16)));
-    playerX += (targetX - playerX) * Math.min(1, dt * 9);
+    playerX += (targetX - playerX) * Math.min(1, dt * (9+3*Math.sqrt(tune/100)));
     var steer = targetX - playerX;
     player.position.set(playerX, 0, 0);
     var pws = player.userData.wheels, pspin = (speed * dt) / 0.37;
