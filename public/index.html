@@ -143,6 +143,7 @@
         el.innerHTML = `👤 Signed in as <b></b><span style="color:#f5c542;font-weight:bold;"></span> — one account for every game here.`;
         el.querySelector('b').textContent = user.displayName;
         el.querySelector('span').textContent = tagText(user);
+        const sh=document.getElementById('start-here'); if(sh) sh.style.display='none';
         const hs = document.getElementById('header-signin');
         if (hs) { hs.textContent = user.displayName; hs.href = '/games/settings'; paintNameEl(hs, user.nameColor); }
         if (user.title) el.querySelector('span').textContent += ' · ' + user.title;
@@ -231,7 +232,7 @@
         out.onclick = async () => { await fetch('/api/signout', { method: 'POST' }); location.reload(); };
         document.getElementById('account-bar').appendChild(out);
       } else {
-        el.innerHTML = '👤 One account works for every game.';
+        el.innerHTML = '👋 <b>New here?</b> Pick a game below — your free account pops up when you tap one. One account works for every game.';
       }
     } catch (e) {
       el.textContent = '';
@@ -239,6 +240,23 @@
   })();
 </script>
 <main>
+  <section id="start-here" style="background:linear-gradient(180deg,#23233f,#1b1b2d);border:2px solid #f5c542;border-radius:18px;padding:24px 22px;margin-bottom:26px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.35);">
+    <div style="font-size:30px;font-weight:900;color:#f5c542;line-height:1.2;">🎮 New here? Start here</div>
+    <p style="font-size:17px;opacity:.92;margin:10px auto 18px;max-width:640px;line-height:1.5;">Arqade is <b>17 free games in your browser</b> — no downloads. One free account plays every game and saves your progress.</p>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:18px;">
+      <div style="flex:1 1 180px;max-width:260px;background:#14141f;border:1px solid #34345a;border-radius:14px;padding:14px;"><div style="font-size:24px;font-weight:900;color:#f5c542;">1</div><b>Pick a game below</b><div style="opacity:.8;font-size:14px;margin-top:4px;">Tap any card — Featured games are the best place to start.</div></div>
+      <div style="flex:1 1 180px;max-width:260px;background:#14141f;border:1px solid #34345a;border-radius:14px;padding:14px;"><div style="font-size:24px;font-weight:900;color:#f5c542;">2</div><b>Create your free account</b><div style="opacity:.8;font-size:14px;margin-top:4px;">It pops up when you tap a game. One account for everything.</div></div>
+      <div style="flex:1 1 180px;max-width:260px;background:#14141f;border:1px solid #34345a;border-radius:14px;padding:14px;"><div style="font-size:24px;font-weight:900;color:#f5c542;">3</div><b>Play &amp; earn Orbs</b><div style="opacity:.8;font-size:14px;margin-top:4px;">Daily tasks in the Orb Shop earn Orbs for colors, titles &amp; 2X passes.</div></div>
+    </div>
+    <a href="#featured" style="display:inline-block;background:linear-gradient(180deg,#ffd95e,#f0bd2e);color:#191920;font-weight:900;font-size:18px;text-decoration:none;padding:14px 34px;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.35);">▶ See the games</a>
+    <div style="margin-top:16px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;font-size:14px;font-weight:700;">
+      <a href="#featured" style="color:#f5c542;text-decoration:none;border:1px solid #92600e;border-radius:999px;padding:6px 14px;">🔥 Featured</a>
+      <a href="#more-games" style="color:#eee;text-decoration:none;border:1px solid #55557a;border-radius:999px;padding:6px 14px;">🎲 All games</a>
+      <a href="/games/shop" style="color:#eee;text-decoration:none;border:1px solid #55557a;border-radius:999px;padding:6px 14px;">🛒 Orb Shop</a>
+      <a href="/games/chat" style="color:#eee;text-decoration:none;border:1px solid #55557a;border-radius:999px;padding:6px 14px;">💬 Chat</a>
+      <a href="/games/settings" style="color:#eee;text-decoration:none;border:1px solid #55557a;border-radius:999px;padding:6px 14px;">⚙️ Settings</a>
+    </div>
+  </section>
   <div id="continueSlot" style="margin-bottom:18px;"></div>
   <script>
   (function () {
@@ -318,7 +336,7 @@
     });
   })();
   </script>
-  <div class="section-title">🔥 Featured</div>
+  <div class="section-title" id="featured">🔥 Featured — start with these</div>
   <div class="grid" style="margin-bottom:34px;">
     <a class="card" href="/games/pursuit3d">
       <div class="art"><svg viewBox="0 0 300 130" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="cvSheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.13"/><stop offset="0.45" stop-color="#ffffff" stop-opacity="0"/><stop offset="0.78" stop-color="#000000" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity="0.22"/></linearGradient><radialGradient id="cvVig" cx="0.5" cy="0.46" r="0.78"><stop offset="0.62" stop-color="#000000" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity="0.27"/></radialGradient></defs><defs><linearGradient id="cv0" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1230"/><stop offset="1" stop-color="#070a1c"/></linearGradient></defs><rect width="300" height="130" fill="url(#cv0)"/><g fill="#ffffff" opacity="0.8"><circle cx="20" cy="18" r="1.6"/><circle cx="70" cy="10" r="1.2"/><circle cx="120" cy="8" r="1.1"/><circle cx="180" cy="20" r="1.3"/><circle cx="285" cy="30" r="1.2"/></g><g fill="#1a2350"><rect x="0" y="48" width="34" height="52"/><rect x="38" y="34" width="26" height="66"/><rect x="68" y="56" width="30" height="44"/><rect x="200" y="42" width="30" height="58"/><rect x="234" y="30" width="24" height="70"/><rect x="262" y="50" width="38" height="50"/></g><g fill="#0a0f2a"><rect x="10" y="66" width="40" height="44"/><rect x="118" y="72" width="34" height="38"/><rect x="212" y="70" width="44" height="40"/></g><g fill="#fbbf24" opacity="0.9"><rect x="46" y="44" width="4" height="5"/><rect x="54" y="56" width="4" height="5"/><rect x="242" y="42" width="4" height="5"/><rect x="20" y="76" width="4" height="5"/><rect x="224" y="80" width="4" height="5"/><rect x="272" y="60" width="4" height="5"/></g><rect y="104" width="300" height="26" fill="#11131f"/><g fill="#f5c542" opacity="0.85"><rect x="18" y="115" width="22" height="3"/><rect x="88" y="115" width="22" height="3"/><rect x="192" y="115" width="22" height="3"/><rect x="262" y="115" width="22" height="3"/></g><rect x="138" y="58" width="12" height="6" rx="2" fill="#ef4444"/><rect x="150" y="58" width="12" height="6" rx="2" fill="#3b82f6"/><rect x="124" y="64" width="52" height="14" rx="5" fill="#dbe2ee"/><rect x="130" y="67" width="18" height="8" fill="#7dd3fc"/><rect x="152" y="67" width="18" height="8" fill="#7dd3fc"/><rect x="108" y="76" width="84" height="20" rx="6" fill="#e8ebf2"/><rect x="108" y="86" width="84" height="10" rx="4" fill="#141824"/><circle cx="150" cy="90" r="3.5" fill="#f5c542"/><circle cx="196" cy="86" r="3" fill="#fde68a"/><circle cx="124" cy="98" r="7" fill="#0b0d14" stroke="#9aa3b2" stroke-width="2"/><circle cx="176" cy="98" r="7" fill="#0b0d14" stroke="#9aa3b2" stroke-width="2"/><rect width="300" height="130" fill="url(#cvSheen)"/><rect width="300" height="130" fill="url(#cvVig)"/></svg></div>
@@ -367,7 +385,7 @@
     </a>
   </div>
 
-  <div class="section-title">🎲 More games</div>
+  <div class="section-title" id="more-games">🎲 More games</div>
   <div class="grid">
     <a class="card" href="/games/chat">
       <div class="art"><svg viewBox="0 0 300 130" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="cv4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d2b3d"/><stop offset="1" stop-color="#071924"/></linearGradient></defs><rect width="300" height="130" fill="url(#cv4)"/><circle cx="262" cy="24" r="6" fill="#22c55e" stroke="#0d2b3d" stroke-width="2"/><rect x="26" y="20" width="122" height="34" rx="12" fill="#ffffff" opacity="0.14"/><polygon points="42,54 42,66 56,54" fill="#ffffff" opacity="0.14"/><rect x="40" y="31" width="82" height="6" rx="3" fill="#ffffff" opacity="0.55"/><rect x="40" y="42" width="54" height="6" rx="3" fill="#ffffff" opacity="0.35"/><rect x="140" y="62" width="136" height="34" rx="12" fill="#0ea5e9"/><polygon points="258,96 258,108 244,96" fill="#0ea5e9"/><rect x="154" y="73" width="90" height="6" rx="3" fill="#ffffff" opacity="0.85"/><rect x="154" y="84" width="58" height="6" rx="3" fill="#ffffff" opacity="0.6"/><rect x="28" y="84" width="58" height="25" rx="12" fill="#ffffff" opacity="0.14"/><g fill="#ffffff" opacity="0.75"><circle cx="44" cy="96" r="3.5"/><circle cx="58" cy="96" r="3.5"/><circle cx="72" cy="96" r="3.5"/></g><rect width="300" height="130" fill="url(#cvSheen)"/><rect width="300" height="130" fill="url(#cvVig)"/></svg></div>
