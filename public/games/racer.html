@@ -96,6 +96,16 @@
   .iconbtn{position:absolute;top:10px;z-index:6;width:42px;height:42px;border-radius:12px;border:1px solid rgba(245,197,66,.55);background:rgba(10,12,38,.78);color:#ffd95e;font-size:17px;font-weight:900;cursor:pointer}
   #soundBtn{right:60px}#camBtn{right:110px}
   #results{margin-top:8px;font-size:15px;line-height:1.6;font-weight:800}
+  #garageOv{z-index:9;justify-content:flex-start}
+  .cargrid{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:760px;margin-top:8px}
+  .carcard{background:rgba(16,20,46,.9);border:2px solid rgba(255,255,255,.22);border-radius:14px;padding:10px 8px;width:118px;color:#e8ecff;cursor:pointer;font-weight:800}
+  .carcard.on{border-color:#ffd95e;box-shadow:0 0 16px rgba(245,197,66,.65)}
+  .carcard .em{font-size:34px;display:block}
+  .carcard .nm{font-size:13.5px;display:block;margin:3px 0}
+  .carcard .st{font-size:11px;opacity:.85;display:block;line-height:1.45}
+  .carcard .pr{color:#ffd95e;font-size:13px;display:block;margin-top:4px}
+  .gsec{font-size:12px;font-weight:900;letter-spacing:.16em;color:#ffd95e;text-transform:uppercase;margin-top:14px}
+  #garageBank{font-size:17px;font-weight:900;color:#ffe9ad;margin-top:6px}
   @media (max-height:560px){.selrow{margin-top:5px}.selbtn{padding:5px 10px;font-size:12px}.swatch{width:26px;height:26px}#dailyLine,#garageLine{margin-top:4px;font-size:12px}}
 </style>
 </head>
@@ -170,10 +180,23 @@
     <div id="dailyLine"></div>
     <div class="btnrow">
       <button id="startBtn" class="primary">▶ START ENGINE</button>
+      <button id="garageBtn" class="ghost">🔧 GARAGE</button>
       <button id="mpBtn" class="ghost">🌐 MULTIPLAYER</button>
       <button id="howBtn" class="ghost">🎓 HOW TO PLAY</button>
     </div>
     <p id="tutNote" style="margin-top:10px;font-size:13px;opacity:.85"></p>
+  </div>
+  <div class="ov" id="garageOv" style="display:none">
+    <div class="tag">Cars · Paint · Engine</div>
+    <h2>🔧 GARAGE</h2>
+    <div id="garageBank"></div>
+    <div class="gsec">🚗 Cars</div>
+    <div class="cargrid" id="carGrid"></div>
+    <div class="gsec">🎨 Paint · ALL COLORS FREE</div>
+    <div class="selrow" id="paintRow2" style="margin-top:6px"></div>
+    <div class="gsec">🔩 Engine upgrades · cost coins</div>
+    <div id="engineLine" style="margin-top:7px;font-size:14.5px;color:#ffe9ad;font-weight:800"></div>
+    <div class="btnrow"><button id="garageCloseBtn" class="primary">✕ BACK TO RACE</button></div>
   </div>
   <div class="ov" id="pauseOv" style="display:none">
     <div class="tag">Paused</div>
@@ -222,7 +245,20 @@
   function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
   var bank=lsGet('turbo-bank',0), tune=lsGet('turbo-tune',0), paintIdx=lsGet('turbo-paint',0), paintsOwned=lsGet('turbo-paints',[0]);
   var PAINTS=[{n:'Crimson',c:0xa50d24,css:'#a50d24',cost:0},{n:'Solar Gold',c:0xf5c542,css:'#f5c542',cost:0},{n:'Ocean',c:0x0e7fd6,css:'#0e7fd6',cost:0},{n:'Violet Storm',c:0x7c3aed,css:'#7c3aed',cost:0},{n:'Mint Phantom',c:0x10b981,css:'#10b981',cost:0},{n:'Midnight Chrome',c:0x22242e,css:'#22242e',cost:0}];
-  var TUNE_MAX=100; tune=Math.max(0,Math.min(tune,TUNE_MAX)); var BUILD='v2026.12.11 · Tune Lv100 FREE'; // Dylan: tune-ups always FREE, cap Lv100, no coin cost anywhere
+  var TUNE_MAX=100; tune=Math.max(0,Math.min(tune,TUNE_MAX)); var BUILD='v2026.12.11 · Garage: cars + coin engine upgrades';
+  // Dylan 2026-12-11: engine upgrades COST coins again; colors stay free; garage with different cars
+  function tuneCost(lv){return 10+lv*2;} // Lv0->1: 10 coins ... Lv99->100: 208 coins
+  function tuneCostN(n){var t=0;for(var i=0;i<n&&tune+i<TUNE_MAX;i++)t+=tuneCost(tune+i);return t;}
+  var CARS=[
+   {n:'Starter Sedan',em:'🚗',cost:0,speed:1,handling:1,turbo:1,scale:[1,1,1],desc:'Balanced starter'},
+   {n:'Sports Coupe',em:'🏎️',cost:400,speed:1.08,handling:1.18,turbo:1.1,scale:[1.06,0.88,1.02],desc:'Sharp steering'},
+   {n:'Taxi Turbo',em:'🚕',cost:900,speed:1.12,handling:1.05,turbo:1.25,scale:[1,1.05,1],desc:'Turbo lasts longer',taxi:true},
+   {n:'Muscle Beast',em:'🦁',cost:1500,speed:1.18,handling:0.9,turbo:1.3,scale:[1.14,1.08,1.05],desc:'Raw power',scoop:true},
+   {n:'Police Pursuit',em:'🚓',cost:2500,speed:1.24,handling:1.12,turbo:1.35,scale:[1.05,1,1.04],desc:'Fast + grippy',police:true},
+   {n:'Meteor Supercar',em:'☄️',cost:4000,speed:1.34,handling:1.22,turbo:1.5,scale:[1.16,0.8,1.12],desc:'Fastest of all',wing:true}];
+  var carIdx=lsGet('turbo-car',0), carsOwned=lsGet('turbo-cars',[0]);
+  if(!(carIdx>=0&&carIdx<CARS.length))carIdx=0; if(carsOwned.indexOf(carIdx)<0)carIdx=0;
+  function curCar(){return CARS[carIdx];}
   // daily challenge (date-seeded, same for everyone today)
   var todayKey=new Date().toISOString().slice(0,10);
   var seedN=0; for(var si2=0;si2<todayKey.length;si2++)seedN=(seedN*31+todayKey.charCodeAt(si2))%9973;
@@ -232,15 +268,44 @@
   function dailyProgress(){return daily.k==='dist'?Math.floor(dist):daily.k==='near'?stats.near:daily.k==='coins'?stats.coins:score();}
   function refreshMeta(){
     var dl=$('dailyLine'); if(dl)dl.textContent=(dailyDone?'✅ Daily done! ':'📅 Daily: '+daily.label+'  ·  +150 🪙');
-    var gl=$('garageLine'); if(gl)gl.innerHTML='🪙 Bank: <b>'+bank+'</b> · 🔧 Tune Lv '+tune+'/100 (faster + stronger turbo) <button class="selbtn" id="tuneBtn" style="padding:4px 11px;font-size:12px">'+(tune>=TUNE_MAX?'MAX TUNE Lv100 ✓':'TUNE UP · FREE')+'</button>'+(tune<TUNE_MAX?' <button class="selbtn" id="tune10Btn" style="padding:4px 11px;font-size:12px">+10 · FREE</button>':'')+'<div style="font-size:10.5px;opacity:.75;margin-top:3px">'+BUILD+'</div>';
-    var tuneUp=function(n){if(tune<TUNE_MAX){tune=Math.min(TUNE_MAX,tune+n);lsSet('turbo-tune',tune);popup(tune>=TUNE_MAX?'🔧 MAX TUNE Lv100 ✓ — FREE!':'🔧 TUNE LV '+tune+'/100 — FREE!');sfx('coin');}else{popup('🔧 MAX TUNE Lv100 ✓');sfx('click');}refreshMeta();}; var tb=$('tuneBtn'); if(tb)tb.onclick=function(){tuneUp(1);}; var tb10=$('tune10Btn'); if(tb10)tb10.onclick=function(){tuneUp(10);};
-    var pr=$('paintRow');
-    if(pr){var keep=pr.querySelector('.lbl');pr.innerHTML='';pr.appendChild(keep);
+    var c1=tuneCostN(1),c10=tuneCostN(10);
+    var engHtml='🔩 Engine Lv '+tune+'/100 (faster + stronger turbo) '
+      +(tune>=TUNE_MAX?'<b>MAX ENGINE Lv100 ✓</b>':'<button class="selbtn" id="tuneBtn" style="padding:4px 11px;font-size:12px">UPGRADE +1 · '+c1+' 🪙</button> <button class="selbtn" id="tune10Btn" style="padding:4px 11px;font-size:12px">+10 · '+c10+' 🪙</button>');
+    var gl=$('garageLine'); if(gl)gl.innerHTML='🪙 Bank: <b>'+bank+'</b> · '+curCar().em+' '+curCar().n+' · '+engHtml+'<div style="font-size:10.5px;opacity:.75;margin-top:3px">'+BUILD+' · tap 🔧 GARAGE for cars</div>';
+    var gb=$('garageBank'); if(gb)gb.innerHTML='🪙 Coin bank: <b>'+bank+'</b>';
+    var el=$('engineLine'); if(el)el.innerHTML=engHtml.replace('id="tuneBtn"','id="tuneBtn2"').replace('id="tune10Btn"','id="tune10Btn2"');
+    var tuneUp=function(n){if(tune>=TUNE_MAX){popup('🔩 MAX ENGINE Lv100 ✓');sfx('click');return;}
+      var steps=Math.min(n,TUNE_MAX-tune),cost=tuneCostN(steps);
+      if(bank<cost){popup('🪙 Need '+cost+' coins! You have '+bank+' — collect coins in races!');sfx('bad');return;}
+      bank-=cost;lsSet('turbo-bank',bank);tune+=steps;lsSet('turbo-tune',tune);
+      popup(tune>=TUNE_MAX?'🔩 MAX ENGINE Lv100 ✓':'🔩 ENGINE LV '+tune+'/100 · -'+cost+' 🪙');sfx('coin');refreshMeta();};
+    ['tuneBtn','tuneBtn2'].forEach(function(id){var b=$(id);if(b)b.onclick=function(){tuneUp(1);};});
+    ['tune10Btn','tune10Btn2'].forEach(function(id){var b=$(id);if(b)b.onclick=function(){tuneUp(10);};});
+    // cars
+    var cg=$('carGrid');
+    if(cg){cg.innerHTML='';
+      CARS.forEach(function(car,i){var owned=carsOwned.indexOf(i)>=0;
+        var b=document.createElement('button');b.className='carcard'+(i===carIdx?' on':'');
+        b.innerHTML='<span class="em">'+car.em+'</span><span class="nm">'+car.n+'</span><span class="st">'+car.desc+'<br>Speed ×'+car.speed.toFixed(2)+' · Grip ×'+car.handling.toFixed(2)+'</span><span class="pr">'+(i===carIdx?'✅ SELECTED':owned?'OWNED · TAP TO DRIVE':car.cost+' 🪙')+'</span>';
+        b.onclick=function(){
+          if(carsOwned.indexOf(i)<0){
+            if(bank<car.cost){popup('🪙 Need '+car.cost+' coins for '+car.n+'! You have '+bank);sfx('bad');return;}
+            bank-=car.cost;lsSet('turbo-bank',bank);carsOwned.push(i);lsSet('turbo-cars',carsOwned);
+            popup(car.em+' '+car.n+' BOUGHT! -'+car.cost+' 🪙');sfx('win');
+          } else popup(car.em+' '+car.n+' selected!');
+          carIdx=i;lsSet('turbo-car',carIdx);if(typeof applyCar==='function')applyCar();sfx('click');refreshMeta();};
+        cg.appendChild(b);});
+    }
+    // paint (free) in both menu + garage
+    ['paintRow','paintRow2'].forEach(function(rid){var pr=$(rid);if(!pr)return;
+      var keep=pr.querySelector('.lbl');pr.innerHTML='';if(keep)pr.appendChild(keep);
       PAINTS.forEach(function(p,i){var b=document.createElement('button');b.className='swatch'+(i===paintIdx?' on':'');b.style.background=p.css;b.title=p.n+' · FREE';b.setAttribute('aria-label',p.n+' — free');
         b.onclick=function(){paintIdx=i;if(paintsOwned.indexOf(i)<0){paintsOwned.push(i);lsSet('turbo-paints',paintsOwned);}popup('🎨 '+p.n+' — FREE!');sfx('coin');lsSet('turbo-paint',paintIdx);applyPaint();refreshMeta();};
         pr.appendChild(b);});
-    }
+    });
   }
+  var garageBtnEl=$('garageBtn'); if(garageBtnEl)garageBtnEl.onclick=function(){refreshMeta();$('garageOv').style.display='flex';sfx('click');};
+  var garageCloseEl=$('garageCloseBtn'); if(garageCloseEl)garageCloseEl.onclick=function(){$('garageOv').style.display='none';sfx('click');};
   document.querySelectorAll('#modeRow .selbtn').forEach(function(b){b.onclick=function(){mode=b.getAttribute('data-mode');document.querySelectorAll('#modeRow .selbtn').forEach(function(x){x.classList.toggle('on',x===b);});sfx('click');};});
   // ---- sound design (WebAudio, no files) ----
   var AC=null,engOsc=null,engGain=null,muted=lsGet('turbo-muted',false);
@@ -772,6 +837,16 @@
     var hlGlow=glowSprite(1.5,0xfff6c9,0.85);hlGlow.position.set(x,0.58,-2.25);player.add(hlGlow);});
   var headSpot=new THREE.SpotLight(0xffe9b0,1.1,55,0.5,0.5);headSpot.position.set(0,1.2,-1.8);player.add(headSpot);headSpot.target.position.set(0,0,-26);player.add(headSpot.target);
   function applyPaint(){paintShell.material=paintMat(PAINTS[paintIdx].c);underglow.material.color.setHex(PAINTS[paintIdx].c);}
+  // garage car variants: distinct scale + accessories per car
+  var hoodScoop=new THREE.Mesh(new THREE.BoxGeometry(0.72,0.24,0.95),trimMat);hoodScoop.position.set(0,0.88,-1.15);hoodScoop.visible=false;player.add(hoodScoop);
+  var bigWing=new THREE.Group();var wingBlade=new THREE.Mesh(new THREE.BoxGeometry(2.25,0.09,0.55),new THREE.MeshLambertMaterial({color:0x14151a}));wingBlade.position.set(0,1.32,2.0);bigWing.add(wingBlade);
+  [-0.8,0.8].forEach(function(x){var ws=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.42,0.1),wingBlade.material);ws.position.set(x,1.1,2.0);bigWing.add(ws);});
+  bigWing.visible=false;player.add(bigWing);
+  function applyCar(){var car=curCar();player.scale.set(car.scale[0],car.scale[1],car.scale[2]);
+    if(player.userData.taxiSign)player.userData.taxiSign.visible=!!car.taxi;
+    if(player.userData.lightBar)player.userData.lightBar.visible=!!car.police;
+    hoodScoop.visible=!!car.scoop;bigWing.visible=!!car.wing;spoiler.visible=!car.wing;applyPaint();}
+  applyCar();
   scene.add(player);
 
 
@@ -1401,9 +1476,9 @@
     var braking = (keys.down || tch.down) && state === 'play';
     if (state === 'play') {
       elapsed += dt; tutTick(dt);
-      cruise = (tut.active ? Math.min(21, 14 + elapsed * 0.35) : Math.min(58, 20 + elapsed * 0.22)) * MODES[mode].speed * (1+0.6*Math.sqrt(tune/100));
+      cruise = (tut.active ? Math.min(21, 14 + elapsed * 0.35) : Math.min(58, 20 + elapsed * 0.22)) * MODES[mode].speed * (1+0.6*Math.sqrt(tune/100)) * curCar().speed;
       var target = cruise;
-      if (boosting) { target = cruise + 15 + 18*Math.sqrt(tune/100); turbo=Math.max(0,turbo-dt*(26-14*Math.sqrt(tune/100))); } else if (braking) target = Math.max(9, cruise - 24);
+      if (boosting) { target = cruise + (15 + 18*Math.sqrt(tune/100))*curCar().turbo; turbo=Math.max(0,turbo-dt*(26-14*Math.sqrt(tune/100))/curCar().turbo); } else if (braking) target = Math.max(9, cruise - 24);
       if(!boosting)turbo=Math.min(100,turbo+dt*2.2);
       stats.top=Math.max(stats.top,speed);
       if(mode==='time'){raceTimer-=dt;if(raceTimer<=0){raceTimer=0;popup('⏱️ TIME!');gameOver();}}
@@ -1426,7 +1501,7 @@
     // steering
     var dirIn = ((keys.right || tch.right) ? 1 : 0) - ((keys.left || tch.left) ? 1 : 0);
     if (dirIn !== 0) targetX = Math.max(-5.35, Math.min(5.35, targetX + dirIn * dt * (16 + speed * 0.16)));
-    playerX += (targetX - playerX) * Math.min(1, dt * (9+3*Math.sqrt(tune/100)));
+    playerX += (targetX - playerX) * Math.min(1, dt * (9+3*Math.sqrt(tune/100)) * curCar().handling);
     var steer = targetX - playerX;
     player.position.set(playerX, 0, 0);
     var pws = player.userData.wheels, pspin = (speed * dt) / 0.37;
