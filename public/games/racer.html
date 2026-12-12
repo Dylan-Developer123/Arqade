@@ -811,6 +811,9 @@
     return g;
   }
 
+  // soft radial glow texture (defined before player so underglow/headlights render as gradients, not rectangles)
+  var glowTex=(function(){var cv=document.createElement('canvas');cv.width=cv.height=128;var cx=cv.getContext('2d');var g=cx.createRadialGradient(64,64,2,64,64,64);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(0.35,'rgba(255,220,150,.55)');g.addColorStop(1,'rgba(255,200,100,0)');cx.fillStyle=g;cx.fillRect(0,0,128,128);return new THREE.CanvasTexture(cv);})();
+  function glowSprite(scale,color,opacity){var m=new THREE.SpriteMaterial({map:glowTex,color:color,transparent:true,opacity:opacity,depthWrite:false});var s=new THREE.Sprite(m);s.scale.set(scale,scale,1);return s;}
   // player car — crimson, with a spoiler
   var player = makeCar(0xa50d24, false);
   var spoiler = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.08, 0.42), new THREE.MeshLambertMaterial({ color: 0x14151a }));
@@ -830,11 +833,11 @@
   });
   var paintShell=new THREE.Mesh(carBodyGeo,paintMat(PAINTS[paintIdx].c));paintShell.scale.set(1.015,1.03,1.005);paintShell.position.y=0.012;player.add(paintShell);
   var livery=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.03,3.6),new THREE.MeshBasicMaterial({color:0xffffff}));livery.position.set(0,0.8,-0.2);player.add(livery);
-  var underglow=new THREE.Mesh(new THREE.PlaneGeometry(2.6,5.2),new THREE.MeshBasicMaterial({map:glowTex,color:0x53c8ff,transparent:true,opacity:0.5,depthWrite:false}));
+  var underglow=new THREE.Mesh(new THREE.PlaneGeometry(3.1,5.8),new THREE.MeshBasicMaterial({map:glowTex,color:0x53c8ff,transparent:true,opacity:0.34,depthWrite:false}));
   underglow.rotation.x=-Math.PI/2;underglow.position.y=0.03;player.add(underglow);
-  [-0.56,0.56].forEach(function(x){var beam=new THREE.Mesh(new THREE.ConeGeometry(0.85,9,12,1,true),new THREE.MeshBasicMaterial({color:0xfff2b0,transparent:true,opacity:0.13,depthWrite:false,side:THREE.DoubleSide}));
+  [-0.56,0.56].forEach(function(x){var beam=new THREE.Mesh(new THREE.ConeGeometry(0.7,8,16,1,true),new THREE.MeshBasicMaterial({color:0xfff2b0,transparent:true,opacity:0.06,depthWrite:false,side:THREE.DoubleSide}));
     beam.rotation.x=-Math.PI/2+0.06;beam.position.set(x,0.55,-6.4);player.add(beam);
-    var hlGlow=glowSprite(1.5,0xfff6c9,0.85);hlGlow.position.set(x,0.58,-2.25);player.add(hlGlow);});
+    var hlGlow=glowSprite(1.05,0xfff6c9,0.55);hlGlow.position.set(x,0.58,-2.25);player.add(hlGlow);});
   var headSpot=new THREE.SpotLight(0xffe9b0,1.1,55,0.5,0.5);headSpot.position.set(0,1.2,-1.8);player.add(headSpot);headSpot.target.position.set(0,0,-26);player.add(headSpot.target);
   function applyPaint(){paintShell.material=paintMat(PAINTS[paintIdx].c);underglow.material.color.setHex(PAINTS[paintIdx].c);}
   // garage car variants: distinct scale + accessories per car
@@ -993,8 +996,6 @@
 
 
   // ================= v2 graphics: skyline, billboards, arches, weather, particles =================
-  var glowTex=(function(){var cv=document.createElement('canvas');cv.width=cv.height=128;var cx=cv.getContext('2d');var g=cx.createRadialGradient(64,64,2,64,64,64);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(0.35,'rgba(255,220,150,.55)');g.addColorStop(1,'rgba(255,200,100,0)');cx.fillStyle=g;cx.fillRect(0,0,128,128);return new THREE.CanvasTexture(cv);})();
-  function glowSprite(scale,color,opacity){var m=new THREE.SpriteMaterial({map:glowTex,color:color,transparent:true,opacity:opacity,depthWrite:false});var s=new THREE.Sprite(m);s.scale.set(scale,scale,1);return s;}
   var sunHalo=glowSprite(95,0xffb35c,0.75);sunHalo.position.set(-58,34,-394);scene.add(sunHalo);
   // city skyline silhouettes with lit windows, both horizons
   var winTex=(function(){var cv=document.createElement('canvas');cv.width=128;cv.height=256;var cx=cv.getContext('2d');cx.fillStyle='#241a3d';cx.fillRect(0,0,128,256);for(var y=8;y<248;y+=14)for(var x=8;x<120;x+=13){cx.fillStyle=Math.random()<0.55?'rgba(255,205,110,'+(0.35+Math.random()*0.6)+')':'rgba(90,80,140,.5)';cx.fillRect(x,y,7,9);}return new THREE.CanvasTexture(cv);})();
