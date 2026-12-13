@@ -385,7 +385,7 @@
         <div id="statsPrice"></div><div id="statsBank"></div>
         <div class="gsec">Paint · all colors free</div>
         <div class="selrow" id="paintRow2"></div>
-        <div class="gsec">Engine upgrades</div>
+        <div class="gsec" id="engineHead">Engine upgrades</div>
         <div id="engineLine"></div>
         <div class="gbtns">
           <button id="testDriveBtn" class="ghost">Test drive</button>
@@ -445,7 +445,7 @@
   function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
   var bank=lsGet('turbo-bank',0), tune=lsGet('turbo-tune',0), paintIdx=lsGet('turbo-paint',0), paintsOwned=lsGet('turbo-paints',[0]);
   var PAINTS=[{n:'Crimson',c:0xa50d24,css:'#a50d24',cost:0},{n:'Solar Gold',c:0xf5c542,css:'#f5c542',cost:0},{n:'Ocean',c:0x0e7fd6,css:'#0e7fd6',cost:0},{n:'Violet Storm',c:0x7c3aed,css:'#7c3aed',cost:0},{n:'Mint Phantom',c:0x10b981,css:'#10b981',cost:0},{n:'Midnight Chrome',c:0x22242e,css:'#22242e',cost:0}];
-  var TUNE_MAX=100; tune=Math.max(0,Math.min(tune,TUNE_MAX)); var BUILD='v6.2 · 2026.12.12'; var bestScore=lsGet('turbo-best',0);
+  var TUNE_MAX=100; tune=Math.max(0,Math.min(tune,TUNE_MAX)); var BUILD='v6.3 · 2026.12.12'; var bestScore=lsGet('turbo-best',0);
   // Dylan 2026-12-11: engine upgrades COST coins again; colors stay free; garage with different cars
   function tuneCost(lv){return 10+lv*2;} // Lv0->1: 10 coins ... Lv99->100: 208 coins
   function tuneCostN(n){var t=0;for(var i=0;i<n&&tune+i<TUNE_MAX;i++)t+=tuneCost(tune+i);return t;}
@@ -527,7 +527,7 @@
     $('statsName').textContent=car.n;
     $('statsDesc').textContent=car.desc;
     $('statsBars').innerHTML=statBar('SPEED',car.speed,0.8,1.75)+statBar('GRIP',car.handling,0.75,1.55)+statBar('TURBO',car.turbo,0.8,2.1);
-    $('statsPrice').innerHTML=owned?'Owned':fmtCoins(car.cost)+' '+coinHtml();
+    $('statsPrice').innerHTML=owned?'':fmtCoins(car.cost)+' '+coinHtml();$('statsPrice').style.display=owned?'none':'';var eh=$('engineHead'),el2=$('engineLine');if(eh)eh.style.display=owned?'':'none';if(el2)el2.style.display=owned?'':'none';
     $('statsBank').innerHTML='Your bank: '+fmtCoins(bank)+' '+coinHtml();
     $('previewName').innerHTML=car.n+'<small>'+(owned?(previewIdx===carIdx?'Your car':'Owned — tap Select to drive it'):'Test drive free · 60 seconds · no coins earned')+'</small>';
     var buy=$('buyBtn');
