@@ -469,7 +469,7 @@
   function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
   var bank=lsGet('turbo-bank',0), tune=lsGet('turbo-tune',0), paintIdx=lsGet('turbo-paint',0), paintsOwned=lsGet('turbo-paints',[0]);
   var PAINTS=[{n:'Crimson',c:0xa50d24,css:'#a50d24',cost:0},{n:'Solar Gold',c:0xf5c542,css:'#f5c542',cost:0},{n:'Ocean',c:0x0e7fd6,css:'#0e7fd6',cost:0},{n:'Violet Storm',c:0x7c3aed,css:'#7c3aed',cost:0},{n:'Mint Phantom',c:0x10b981,css:'#10b981',cost:0},{n:'Midnight Chrome',c:0x22242e,css:'#22242e',cost:0}];
-  var TUNE_MAX=100; tune=Math.max(0,Math.min(tune,TUNE_MAX)); var BUILD='v7.3 · 2026.12.12'; var bestScore=lsGet('turbo-best',0);
+  var TUNE_MAX=100; tune=Math.max(0,Math.min(tune,TUNE_MAX)); var BUILD='v7.4 · 2026.12.12'; var bestScore=lsGet('turbo-best',0);
   // Dylan 2026-12-11: engine upgrades COST coins again; colors stay free; garage with different cars
   function tuneCost(lv){return 10+lv*2;} // Lv0->1: 10 coins ... Lv99->100: 208 coins
   function tuneCostN(n){var t=0;for(var i=0;i<n&&tune+i<TUNE_MAX;i++)t+=tuneCost(tune+i);return t;}
@@ -1323,8 +1323,8 @@
       var pole=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.28,7.5,8),postMat);pole.position.y=3.75;bg.add(pole);
       var btex=signTexture(512,256,function(x,w,h){var g=x.createLinearGradient(0,0,w,h);g.addColorStop(0,'#1a1a4e');g.addColorStop(1,'#7a2a6e');x.fillStyle=g;x.fillRect(0,0,w,h);x.fillStyle='#ffd95e';x.textAlign='center';x.font='900 72px sans-serif';x.fillText(['TURBO RACER','ARQADE','SUNSET CITY','DRIVE FAST','METEOR','PLAY FREE'][bi4],w/2,120);x.fillStyle='#fff';x.font='700 40px sans-serif';x.fillText('by Meteor',w/2,190);});
       var board=new THREE.Mesh(new THREE.BoxGeometry(9,4.4,0.25),new THREE.MeshBasicMaterial({map:btex}));board.position.y=9.2;bg.add(board);
-      bg.position.x=sd3*21;bg.rotation.y=sd3>0?-0.35:0.35;
-      addMover(bg,110*6,-bi4*110-40);
+      bg.position.x=sd3*17;bg.rotation.y=sd3>0?-0.35:0.35;
+      addMover(bg,110*6,-bi4*110-66);
     }
     var parkCols=[0xc0392b,0x2471a3,0xecf0f1,0x2c3e50,0xf39c12,0x27ae60];
     for(var pi2=0;pi2<10;pi2++){
