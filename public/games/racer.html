@@ -469,7 +469,7 @@
   function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
   var bank=lsGet('turbo-bank',0), tune=lsGet('turbo-tune',0), paintIdx=lsGet('turbo-paint',0), paintsOwned=lsGet('turbo-paints',[0]);
   var PAINTS=[{n:'Crimson',c:0xa50d24,css:'#a50d24',cost:0},{n:'Solar Gold',c:0xf5c542,css:'#f5c542',cost:0},{n:'Ocean',c:0x0e7fd6,css:'#0e7fd6',cost:0},{n:'Violet Storm',c:0x7c3aed,css:'#7c3aed',cost:0},{n:'Mint Phantom',c:0x10b981,css:'#10b981',cost:0},{n:'Midnight Chrome',c:0x22242e,css:'#22242e',cost:0}];
-  var TUNE_MAX=100; tune=Math.max(0,Math.min(tune,TUNE_MAX)); var BUILD='v7 ultra · 2026.12.12'; var bestScore=lsGet('turbo-best',0);
+  var TUNE_MAX=100; tune=Math.max(0,Math.min(tune,TUNE_MAX)); var BUILD='v7.1 · 2026.12.12'; var bestScore=lsGet('turbo-best',0);
   // Dylan 2026-12-11: engine upgrades COST coins again; colors stay free; garage with different cars
   function tuneCost(lv){return 10+lv*2;} // Lv0->1: 10 coins ... Lv99->100: 208 coins
   function tuneCostN(n){var t=0;for(var i=0;i<n&&tune+i<TUNE_MAX;i++)t+=tuneCost(tune+i);return t;}
@@ -737,7 +737,7 @@
   var groundMat = new THREE.MeshLambertMaterial({ map: groundNoiseTex(), color: 0xbd8448 });
   var sand = new THREE.Mesh(new THREE.PlaneGeometry(1000, 560), groundMat);
   sand.rotation.x = -Math.PI / 2; sand.position.set(0, -0.03, -215); sand.receiveShadow = true; scene.add(sand);
-  var road = new THREE.Mesh(new THREE.PlaneGeometry(12.6, 560), (function(){var at=asphaltTex();return new THREE.MeshPhongMaterial({ map: at, bumpMap: at, bumpScale: 0.15, shininess: 52, specular: 0x4a3826 });})());
+  var roadTexRef=null; var road = new THREE.Mesh(new THREE.PlaneGeometry(12.6, 560), (function(){var at=asphaltTex();roadTexRef=at;return new THREE.MeshPhongMaterial({ map: at, bumpMap: at, bumpScale: 0.15, shininess: 52, specular: 0x4a3826 });})());
   road.rotation.x = -Math.PI / 2; road.position.set(0, 0, -215); road.receiveShadow = true; scene.add(road);
   var shoulderMat = new THREE.MeshLambertMaterial({ color: 0x9a7c4e });
   [-7.25, 7.25].forEach(function (x) {
@@ -2033,7 +2033,7 @@
     weatherNow=weather==='auto'?(Math.floor(worldDist/2700)%3===2?'rain':'clear'):weather;
     rain.visible=weatherNow==='rain'&&quality!=='low';
     if(rain.visible){var rp3=rainGeo.attributes.position.array;for(var rj=0;rj<900;rj++){rp3[rj*3+1]-=dt*38;rp3[rj*3+2]+=speed*dt*0.55;if(rp3[rj*3+1]<0){rp3[rj*3+1]=34;rp3[rj*3+2]=-Math.random()*150+15;}}rainGeo.attributes.position.needsUpdate=true;}
-    sheen.material.opacity=weatherNow==='rain'?0.26:0.11;urbanTex.offset.y=(urbanTex.offset.y+speed*dt/14)%1;
+    sheen.material.opacity=weatherNow==='rain'?0.26:0.11;urbanTex.offset.y=(urbanTex.offset.y+speed*dt/14)%1;if(roadTexRef)roadTexRef.offset.y=(roadTexRef.offset.y+speed*dt/(560/44))%1;
     scene.fog.near=weatherNow==='rain'?45:80;scene.fog.far=weatherNow==='rain'?380:620;
     updatePickups(dt);updateParticles(dt);updateRivals(dt);updateRemotes(dt);mpTick(dt);missionTick();
     if(engGain){var engOn=(state==='play'||state==='count')&&!muted;engGain.gain.value+=(((engOn?0.028+speed*0.0009:0))-engGain.gain.value)*Math.min(1,dt*6);if(engOsc)engOsc.frequency.value=52+speed*2.6+(boosting?36:0);}
