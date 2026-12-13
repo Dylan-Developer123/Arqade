@@ -469,7 +469,7 @@
   function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
   var bank=lsGet('turbo-bank',0), tune=lsGet('turbo-tune',0), paintIdx=lsGet('turbo-paint',0), paintsOwned=lsGet('turbo-paints',[0]);
   var PAINTS=[{n:'Crimson',c:0xa50d24,css:'#a50d24',cost:0},{n:'Solar Gold',c:0xf5c542,css:'#f5c542',cost:0},{n:'Ocean',c:0x0e7fd6,css:'#0e7fd6',cost:0},{n:'Violet Storm',c:0x7c3aed,css:'#7c3aed',cost:0},{n:'Mint Phantom',c:0x10b981,css:'#10b981',cost:0},{n:'Midnight Chrome',c:0x22242e,css:'#22242e',cost:0}];
-  var TUNE_MAX=100; tune=Math.max(0,Math.min(tune,TUNE_MAX)); var BUILD='v6.8 · 2026.12.12'; var bestScore=lsGet('turbo-best',0);
+  var TUNE_MAX=100; tune=Math.max(0,Math.min(tune,TUNE_MAX)); var BUILD='v6.9 · 2026.12.12'; var bestScore=lsGet('turbo-best',0);
   // Dylan 2026-12-11: engine upgrades COST coins again; colors stay free; garage with different cars
   function tuneCost(lv){return 10+lv*2;} // Lv0->1: 10 coins ... Lv99->100: 208 coins
   function tuneCostN(n){var t=0;for(var i=0;i<n&&tune+i<TUNE_MAX;i++)t+=tuneCost(tune+i);return t;}
@@ -1291,6 +1291,59 @@
   // palm rows along the barriers
   for(var pli=0;pli<8;pli++){var pg4=new THREE.Group();propBuilders.palm(pg4);pg4.scale.set(1.25,1.45,1.25);
     pg4.position.x=(pli%2?1:-1)*(10.5+Math.random()*3);addMover(pg4,46*8,-pli*46+6);}
+  // ===== v6.9 Dylan: roadside area — sidewalks, grass, storefronts, billboards, parked cars =====
+  (function(){
+    function groundTex(base,speck){var cv=document.createElement('canvas');cv.width=cv.height=256;var cx=cv.getContext('2d');cx.fillStyle=base;cx.fillRect(0,0,256,256);for(var i=0;i<6000;i++){cx.fillStyle=speck[i%2];cx.fillRect(Math.random()*256,Math.random()*256,2,2);}var t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;return t;}
+    var walkTex=groundTex('#9aa0a8',['rgba(0,0,0,.12)','rgba(255,255,255,.10)']);walkTex.repeat.set(2,140);
+    var grassTex=groundTex('#3e7a3a',['rgba(0,60,0,.25)','rgba(140,220,120,.18)']);grassTex.repeat.set(3,140);
+    [-1,1].forEach(function(sd){
+      var walk=new THREE.Mesh(new THREE.PlaneGeometry(4.6,560),new THREE.MeshLambertMaterial({map:walkTex}));walk.rotation.x=-Math.PI/2;walk.position.set(sd*10.4,0.02,-215);walk.receiveShadow=true;scene.add(walk);
+      var grass=new THREE.Mesh(new THREE.PlaneGeometry(7,560),new THREE.MeshLambertMaterial({map:grassTex}));grass.rotation.x=-Math.PI/2;grass.position.set(sd*16.2,0.015,-215);grass.receiveShadow=true;scene.add(grass);
+      var curb=new THREE.Mesh(new THREE.BoxGeometry(0.35,0.22,560),new THREE.MeshLambertMaterial({color:0xd8d2c4}));curb.position.set(sd*8.25,0.11,-215);scene.add(curb);
+    });
+    var shopNames=['CAFE','DINER','HOTEL','TURBO','PALMS','MARKET','GARAGE','PIZZA','SURF','BOOKS'];
+    var shopCols=[0xe8dcc8,0xd9e4ec,0xf0d9c0,0xe4d4e8,0xd8ecd8,0xf2e3b8];
+    for(var si2=0;si2<12;si2++){
+      var sd2=si2%2?1:-1, grp=new THREE.Group();
+      var bw2=13+Math.random()*5,bh2=6+Math.random()*5;
+      var shop=new THREE.Mesh(new THREE.BoxGeometry(bw2,bh2,10),new THREE.MeshLambertMaterial({color:shopCols[si2%6]}));
+      shop.position.set(0,bh2/2,0);shop.castShadow=true;grp.add(shop);
+      var winMat=new THREE.MeshPhongMaterial({color:0x9fd4e8,shininess:90,specular:0xffffff,emissive:0x223844});
+      for(var wi=0;wi<4;wi++){var win=new THREE.Mesh(new THREE.PlaneGeometry(2.1,2.6),winMat);win.position.set(-bw2/2+2+wi*(bw2-4)/3,1.9,-sd2*5.06);win.rotation.y=sd2>0?Math.PI:0;grp.add(win);}
+      var awn=new THREE.Mesh(new THREE.BoxGeometry(bw2*0.92,0.18,2.2),new THREE.MeshLambertMaterial({color:[0xc0392b,0x2471a3,0x229954,0xd68910][si2%4]}));
+      awn.position.set(0,3.6,-sd2*5.9);awn.rotation.x=sd2*0.28;grp.add(awn);
+      var stex=signTexture(512,110,function(x,w,h){x.fillStyle='#141432';x.fillRect(0,0,w,h);x.fillStyle='#ffd95e';x.textAlign='center';x.font='900 64px sans-serif';x.fillText(shopNames[si2%10],w/2,76);});
+      var sgn=new THREE.Mesh(new THREE.PlaneGeometry(bw2*0.8,1.5),new THREE.MeshBasicMaterial({map:stex}));
+      sgn.position.set(0,bh2-0.9,-sd2*5.08);sgn.rotation.y=sd2>0?Math.PI:0;grp.add(sgn);
+      grp.position.x=sd2*26;grp.rotation.y=sd2>0?0:0;
+      addMover(grp,52*12,-si2*52+10);
+    }
+    for(var bi4=0;bi4<6;bi4++){
+      var sd3=bi4%2?1:-1,bg=new THREE.Group();
+      var pole=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.28,7.5,8),postMat);pole.position.y=3.75;bg.add(pole);
+      var btex=signTexture(512,256,function(x,w,h){var g=x.createLinearGradient(0,0,w,h);g.addColorStop(0,'#1a1a4e');g.addColorStop(1,'#7a2a6e');x.fillStyle=g;x.fillRect(0,0,w,h);x.fillStyle='#ffd95e';x.textAlign='center';x.font='900 72px sans-serif';x.fillText(['TURBO RACER','ARQADE','SUNSET CITY','DRIVE FAST','METEOR','PLAY FREE'][bi4],w/2,120);x.fillStyle='#fff';x.font='700 40px sans-serif';x.fillText('by Meteor',w/2,190);});
+      var board=new THREE.Mesh(new THREE.BoxGeometry(9,4.4,0.25),new THREE.MeshBasicMaterial({map:btex}));board.position.y=9.2;bg.add(board);
+      bg.position.x=sd3*21;bg.rotation.y=sd3>0?-0.35:0.35;
+      addMover(bg,110*6,-bi4*110-40);
+    }
+    var parkCols=[0xc0392b,0x2471a3,0xecf0f1,0x2c3e50,0xf39c12,0x27ae60];
+    for(var pi2=0;pi2<10;pi2++){
+      var sd4=pi2%2?1:-1,pg5=new THREE.Group();
+      var body=new THREE.Mesh(new THREE.BoxGeometry(1.9,0.62,4.4),new THREE.MeshPhongMaterial({color:parkCols[pi2%6],shininess:80,specular:0x888888}));
+      body.position.y=0.55;body.castShadow=true;pg5.add(body);
+      var cab=new THREE.Mesh(new THREE.BoxGeometry(1.7,0.55,2.2),new THREE.MeshPhongMaterial({color:0x1a2433,shininess:90,specular:0xffffff}));
+      cab.position.set(0,1.1,-0.2);pg5.add(cab);
+      [[-0.85,-1.45],[0.85,-1.45],[-0.85,1.45],[0.85,1.45]].forEach(function(wp){var wh=new THREE.Mesh(new THREE.CylinderGeometry(0.36,0.36,0.28,14),new THREE.MeshLambertMaterial({color:0x14141a}));wh.rotation.z=Math.PI/2;wh.position.set(wp[0],0.36,wp[1]);pg5.add(wh);});
+      pg5.position.x=sd4*13.6;
+      addMover(pg5,68*10,-pi2*68-25);
+    }
+    for(var hi=0;hi<16;hi++){
+      var sd5=hi%2?1:-1;
+      var hedge=new THREE.Mesh(new THREE.BoxGeometry(1.1,0.95,5.5),new THREE.MeshLambertMaterial({color:0x2e6b34}));
+      hedge.position.set(sd5*12.6,0.48,0);hedge.castShadow=true;
+      addMover(hedge,38*16,-hi*38+4);
+    }
+  })();
   // painted road text decals
   var onlyTex=signTexture(256,256,function(x,w,h){x.clearRect(0,0,w,h);x.fillStyle='rgba(245,245,240,.92)';x.textAlign='center';x.font='900 62px sans-serif';x.fillText('ONLY',128,110);x.beginPath();x.moveTo(128,140);x.lineTo(168,205);x.lineTo(140,205);x.lineTo(140,246);x.lineTo(116,246);x.lineTo(116,205);x.lineTo(88,205);x.closePath();x.fill();});
   for(var odi=0;odi<6;odi++){var decal=new THREE.Mesh(new THREE.PlaneGeometry(2.6,5.2),new THREE.MeshBasicMaterial({map:onlyTex,transparent:true,opacity:0.85,depthWrite:false}));
