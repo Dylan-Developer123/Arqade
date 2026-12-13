@@ -293,6 +293,13 @@
   .carrow .tag2{font-size:12px}
   @media (max-width:820px){#garageGrid{grid-template-columns:248px 1fr 212px}.ov button.carrow{min-height:88px;padding:10px}.carrow .thumb{flex-basis:84px;height:56px}.carrow .thumb svg{width:76px;height:48px}.carrow .nm{font-size:16px}}
 
+  /* v6.4: garage fits screen, buttons + preview name visible */
+  #garageOv{position:fixed;inset:0;height:100dvh;z-index:60}
+  #garageGrid{height:100dvh;max-height:100dvh}
+  #previewName{bottom:28px}
+  .gbtns{padding-bottom:18px}
+  #statsPanel{overflow:hidden}
+
 </style>
 </head>
 <body>
@@ -445,7 +452,7 @@
   function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
   var bank=lsGet('turbo-bank',0), tune=lsGet('turbo-tune',0), paintIdx=lsGet('turbo-paint',0), paintsOwned=lsGet('turbo-paints',[0]);
   var PAINTS=[{n:'Crimson',c:0xa50d24,css:'#a50d24',cost:0},{n:'Solar Gold',c:0xf5c542,css:'#f5c542',cost:0},{n:'Ocean',c:0x0e7fd6,css:'#0e7fd6',cost:0},{n:'Violet Storm',c:0x7c3aed,css:'#7c3aed',cost:0},{n:'Mint Phantom',c:0x10b981,css:'#10b981',cost:0},{n:'Midnight Chrome',c:0x22242e,css:'#22242e',cost:0}];
-  var TUNE_MAX=100; tune=Math.max(0,Math.min(tune,TUNE_MAX)); var BUILD='v6.3 · 2026.12.12'; var bestScore=lsGet('turbo-best',0);
+  var TUNE_MAX=100; tune=Math.max(0,Math.min(tune,TUNE_MAX)); var BUILD='v6.4 · 2026.12.12'; var bestScore=lsGet('turbo-best',0);
   // Dylan 2026-12-11: engine upgrades COST coins again; colors stay free; garage with different cars
   function tuneCost(lv){return 10+lv*2;} // Lv0->1: 10 coins ... Lv99->100: 208 coins
   function tuneCostN(n){var t=0;for(var i=0;i<n&&tune+i<TUNE_MAX;i++)t+=tuneCost(tune+i);return t;}
