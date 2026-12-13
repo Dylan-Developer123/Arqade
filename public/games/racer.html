@@ -469,7 +469,7 @@
   function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
   var bank=lsGet('turbo-bank',0), tune=lsGet('turbo-tune',0), paintIdx=lsGet('turbo-paint',0), paintsOwned=lsGet('turbo-paints',[0]);
   var PAINTS=[{n:'Crimson',c:0xa50d24,css:'#a50d24',cost:0},{n:'Solar Gold',c:0xf5c542,css:'#f5c542',cost:0},{n:'Ocean',c:0x0e7fd6,css:'#0e7fd6',cost:0},{n:'Violet Storm',c:0x7c3aed,css:'#7c3aed',cost:0},{n:'Mint Phantom',c:0x10b981,css:'#10b981',cost:0},{n:'Midnight Chrome',c:0x22242e,css:'#22242e',cost:0}];
-  var TUNE_MAX=100; tune=Math.max(0,Math.min(tune,TUNE_MAX)); var BUILD='v7.2 · 2026.12.12'; var bestScore=lsGet('turbo-best',0);
+  var TUNE_MAX=100; tune=Math.max(0,Math.min(tune,TUNE_MAX)); var BUILD='v7.3 · 2026.12.12'; var bestScore=lsGet('turbo-best',0);
   // Dylan 2026-12-11: engine upgrades COST coins again; colors stay free; garage with different cars
   function tuneCost(lv){return 10+lv*2;} // Lv0->1: 10 coins ... Lv99->100: 208 coins
   function tuneCostN(n){var t=0;for(var i=0;i<n&&tune+i<TUNE_MAX;i++)t+=tuneCost(tune+i);return t;}
@@ -712,8 +712,8 @@
   function groundNoiseTex() {
     var cv = document.createElement('canvas'); cv.width = cv.height = 256;
     var cx = cv.getContext('2d');
-    cx.fillStyle = '#b3a284'; cx.fillRect(0, 0, 256, 256);
-    for (var i = 0; i < 5200; i++) { cx.fillStyle = Math.random() < 0.5 ? 'rgba(90,70,40,0.13)' : 'rgba(255,250,235,0.10)'; cx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2); }
+    cx.fillStyle = '#4a8a3f'; cx.fillRect(0, 0, 256, 256);
+    for (var i = 0; i < 5200; i++) { cx.fillStyle = Math.random() < 0.5 ? 'rgba(20,70,20,0.22)' : 'rgba(160,230,130,0.16)'; cx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2); }
     var t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(28, 16); return t;
   }
   function asphaltTex() {
@@ -965,7 +965,7 @@
   var worldDist = 0;
   var BIOME_LEN = 900, BIOME_FADE = 200;
   var BIOME_NAMES = ['Sunset City', 'Green Fields', 'Ocean Coast'];
-  var GROUND_COLS = [new THREE.Color(0x8f6f52), new THREE.Color(0x3e7a2c), new THREE.Color(0xad8a55)];
+  var GROUND_COLS = [new THREE.Color(0x4a8a3f), new THREE.Color(0x3e7a2c), new THREE.Color(0x4a8a3f)];
   var FOG_COLS = [new THREE.Color(0xd96a44), new THREE.Color(0xc7a95e), new THREE.Color(0xcf9264)];
   function biomeFactors(at) {
     var cycle = BIOME_LEN * 3;
@@ -1255,7 +1255,7 @@
 
 
   // ================= city highway (reference look: skyline, gantries, palms, barriers) =================
-  var urbanTex=(function(){var cv=document.createElement('canvas');cv.width=cv.height=256;var cx=cv.getContext('2d');cx.fillStyle='#8a7460';cx.fillRect(0,0,256,256);for(var i=0;i<7000;i++){cx.fillStyle=Math.random()<0.5?'rgba(0,0,0,.14)':'rgba(255,240,220,.09)';cx.fillRect(Math.random()*256,Math.random()*256,2,2);}cx.fillStyle='rgba(40,36,44,.45)';cx.fillRect(0,112,256,32);cx.fillStyle='rgba(255,220,150,.5)';for(var d=0;d<256;d+=32)cx.fillRect(d,126,16,3);var t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(6,40);t.encoding=THREE.sRGBEncoding;return t;})();
+  var urbanTex=(function(){var cv=document.createElement('canvas');cv.width=cv.height=256;var cx=cv.getContext('2d');cx.fillStyle='#4a8a3f';cx.fillRect(0,0,256,256);for(var i=0;i<7000;i++){cx.fillStyle=Math.random()<0.5?'rgba(0,0,0,.14)':'rgba(255,240,220,.09)';cx.fillRect(Math.random()*256,Math.random()*256,2,2);}cx.fillStyle='rgba(40,36,44,.45)';cx.fillRect(0,112,256,32);cx.fillStyle='rgba(255,220,150,.5)';for(var d=0;d<256;d+=32)cx.fillRect(d,126,16,3);var t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(6,40);t.encoding=THREE.sRGBEncoding;return t;})();
   [-42,42].forEach(function(x){var apron=new THREE.Mesh(new THREE.PlaneGeometry(68,560),new THREE.MeshLambertMaterial({map:urbanTex}));apron.rotation.x=-Math.PI/2;apron.position.set(x,-0.015,-215);apron.receiveShadow=true;scene.add(apron);});
   var concreteMat=(function(){var cv=document.createElement('canvas');cv.width=256;cv.height=64;var cx=cv.getContext('2d');cx.fillStyle='#a8adb4';cx.fillRect(0,0,256,64);for(var i=0;i<2600;i++){cx.fillStyle=Math.random()<0.5?'rgba(0,0,0,.12)':'rgba(255,255,255,.12)';cx.fillRect(Math.random()*256,Math.random()*64,1.6,1.6);}cx.fillStyle='rgba(0,0,0,.4)';cx.fillRect(0,0,3,64);cx.fillRect(128,0,3,64);cx.fillStyle='rgba(255,190,120,.28)';cx.fillRect(0,0,256,7);cx.fillStyle='rgba(0,0,0,.3)';cx.fillRect(0,54,256,10);var t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(90,1);t.encoding=THREE.sRGBEncoding;return new THREE.MeshPhongMaterial({map:t,shininess:28,specular:0x555555});})();
   [-7.55,7.55].forEach(function(x){var wall=new THREE.Mesh(new THREE.BoxGeometry(0.55,1.05,560),concreteMat);wall.position.set(x,0.52,-215);wall.receiveShadow=true;scene.add(wall);
@@ -1342,6 +1342,18 @@
       var hedge=new THREE.Mesh(new THREE.BoxGeometry(1.1,0.95,5.5),new THREE.MeshLambertMaterial({color:0x2e6b34}));
       hedge.position.set(sd5*12.6,0.48,0);hedge.castShadow=true;
       addMover(hedge,38*16,-hi*38+4);
+    }
+  })();
+
+  // v7.3 Dylan: cross roads between buildings
+  (function(){
+    for(var ci=0;ci<8;ci++){
+      var cg=new THREE.Group();
+      var cr=new THREE.Mesh(new THREE.PlaneGeometry(150,11),new THREE.MeshPhongMaterial({color:0x33333c,shininess:40,specular:0x444444}));
+      cr.rotation.x=-Math.PI/2;cr.position.y=0.008;cr.receiveShadow=true;cg.add(cr);
+      for(var dx=-70;dx<=70;dx+=8){if(Math.abs(dx)<9)continue;var dash=new THREE.Mesh(new THREE.PlaneGeometry(3.6,0.28),new THREE.MeshBasicMaterial({color:0xe8e2d2}));dash.rotation.x=-Math.PI/2;dash.position.set(dx,0.02,0);cg.add(dash);}
+      [-5.2,5.2].forEach(function(dz){var edge=new THREE.Mesh(new THREE.PlaneGeometry(150,0.3),new THREE.MeshBasicMaterial({color:0xf5c542}));edge.rotation.x=-Math.PI/2;edge.position.set(0,0.02,dz);cg.add(edge);});
+      addMover(cg,78*8,-ci*78-30);
     }
   })();
   // painted road text decals
