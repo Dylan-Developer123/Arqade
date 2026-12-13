@@ -469,7 +469,7 @@
   function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
   var bank=lsGet('turbo-bank',0), tune=lsGet('turbo-tune',0), paintIdx=lsGet('turbo-paint',0), paintsOwned=lsGet('turbo-paints',[0]);
   var PAINTS=[{n:'Crimson',c:0xa50d24,css:'#a50d24',cost:0},{n:'Solar Gold',c:0xf5c542,css:'#f5c542',cost:0},{n:'Ocean',c:0x0e7fd6,css:'#0e7fd6',cost:0},{n:'Violet Storm',c:0x7c3aed,css:'#7c3aed',cost:0},{n:'Mint Phantom',c:0x10b981,css:'#10b981',cost:0},{n:'Midnight Chrome',c:0x22242e,css:'#22242e',cost:0}];
-  var TUNE_MAX=100; tune=Math.max(0,Math.min(tune,TUNE_MAX)); var BUILD='v6.9 · 2026.12.12'; var bestScore=lsGet('turbo-best',0);
+  var TUNE_MAX=100; tune=Math.max(0,Math.min(tune,TUNE_MAX)); var BUILD='v7 ultra · 2026.12.12'; var bestScore=lsGet('turbo-best',0);
   // Dylan 2026-12-11: engine upgrades COST coins again; colors stay free; garage with different cars
   function tuneCost(lv){return 10+lv*2;} // Lv0->1: 10 coins ... Lv99->100: 208 coins
   function tuneCostN(n){var t=0;for(var i=0;i<n&&tune+i<TUNE_MAX;i++)t+=tuneCost(tune+i);return t;}
@@ -674,14 +674,14 @@
     for (var si = 0; si < 55; si++) { var sy = Math.random() * 72; cx.fillStyle = 'rgba(255,240,210,' + (0.18 + Math.random() * 0.5) * (1 - sy / 90) + ')'; cx.fillRect(Math.random() * 512, sy, 1.2, 1.2); }
     scene.background = new THREE.CanvasTexture(cv);
   })();
-  scene.fog = new THREE.Fog(0xe08a63, 85, 620);
+  scene.fog = new THREE.Fog(0xe08a63, 120, 780);
   var camera = new THREE.PerspectiveCamera(68, 16 / 9, 0.1, 900);
   camera.position.set(0, 4.7, 9.2);
   var renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5)); /* v7 ultra */
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.14;
+  renderer.toneMappingExposure = 1.22;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   glHost.appendChild(renderer.domElement);
@@ -693,10 +693,10 @@
 
   scene.add(new THREE.HemisphereLight(0xffe3c2, 0x5a4a72, 0.95));
   var fillLight = new THREE.DirectionalLight(0x8fd8ff, 0.28); fillLight.position.set(45, 30, 40); scene.add(fillLight);
-  var sunLight = new THREE.DirectionalLight(0xffc98a, 1.45);
+  var sunLight = new THREE.DirectionalLight(0xffc98a, 1.65);
   sunLight.position.set(-70, 34, -55);
   sunLight.castShadow = true;
-  sunLight.shadow.mapSize.set(2048, 2048);
+  sunLight.shadow.mapSize.set(4096, 4096);
   sunLight.shadow.camera.left = -60; sunLight.shadow.camera.right = 60;
   sunLight.shadow.camera.top = 60; sunLight.shadow.camera.bottom = -60;
   sunLight.shadow.camera.near = 5; sunLight.shadow.camera.far = 220;
