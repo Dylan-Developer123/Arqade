@@ -8,7 +8,7 @@ Free browser games. One account for every game — no downloads, just play.
 
 - **City Pursuit 3D** — GTA-style open city: steal cars, drift through traffic, and lose the cops to drop your wanted stars
 - **Mining Simulator** — dig through 100 stages, collect coins and gems, buy enchants, and mine in a shared multiplayer world
-- **Turbo Racer 3D** — one endless highway in full 3D; thread through traffic and build near-miss combos
+- **Turbo Racer 3D** — sunset highway in full 3D; chain near-miss combos into RUSH ×2, outrun 4 rivals, garage with 6 cars
 - **Bloxcraft** — a 3D voxel Earth you can mine and build on: landmarks, animals, day & night, Creative and Survival
 - **Clicker Simulator** — click the big coin, buy upgrades, and rebirth for a multiplier that doubles every time
 - **Meteor AI** — Arqade's own AI: chat help, a bot player in the multiplayer games, and a Code mode that builds playable games
@@ -31,6 +31,12 @@ Free browser games. One account for every game — no downloads, just play.
 - Works on iPad, phone, and computer
 
 ## Latest updates
+
+- **2026-12-12** — Turbo Racer 3D **v6: 20 cars, no emojis, note-layout garage** (Dylan sketch): left car list with mini car images, big 3D car preview center, Stats panel right with **Test drive** (free 60 seconds, no coins earned) + **Buy/Select**; 14 new cars (Beach Buggy → Crown Hyperion, 5,000–52,000 coins), paints still free, engine 10→208 coins. Emoji-free GUI throughout. Arqade + CrazyGames package
+
+- **2026-12-12** — Turbo Racer 3D **v4 GUI + realistic-graphics pass** (Dylan: "Make the gui nicer" / "graphics more realistic" / "look like gta 6" — golden-hour pastel-city look, no Rockstar assets): premium glass GUI (gradient title, pill PLAY, segmented mode picker, glass HUD/garage cards/pause/game-over/tutorial), clearcoat car paint + reflective glass/chrome, alloy wheel faces, contact shadows, traffic tail/headlights, glossy wet-sheen asphalt, framed lit tower windows, textured concrete barriers, soft sun glow + long shadows, soft smoke/spark particles. Arqade + CrazyGames package; covers/previews recaptured from real v4/v5 gameplay; v5 realism push (hero-car LED/diffuser/vents/handles, traffic mirrors/skirts + tail-light road streaks, drooping 8-frond palms, neon tower signs + rooftops, urban ground aprons, tire tread, road bump, post grade overlay). pushed to Arqade; CrazyGames resubmit waiting on Dylan
+
+- **2026-12-12** — Turbo Racer 3D **v3 quality rebuild** after the second CrazyGames rejection: full-frame game (no more boxed canvas/HUD bar), clean left-panel menu with one big PLAY button + mode descriptions, minimal in-game HUD (score left, speed/turbo bottom-right), garage with stat bars + round free-paint swatches that fits small screens, **RUSH ×2** combo tier at 5 near misses, rotating road events (Traffic Surge / Coin Rain / Rival Sprint), synth music loop, best-score + next-car goal on the game-over screen, R/Space restart, sunset-city art coherence pass (textured towers fixed — they were rendering blank white), and a big performance cut (~1,100 → ~560 draw calls: single-mesh wheels, lite traffic cars, fewer props). Same build in the CrazyGames package with honest real-gameplay covers/previews (the old glossy art didn't match the game). **Not yet pushed/submitted — waiting on Dylan**
 
 - **2026-12-11** — Turbo Racer 3D glow fix (Dylan screenshot: pink/white rectangles): the radial glow texture was defined after the player car used it, so underglow/headlight glow rendered as hard solid rectangles — texture now defined before the car, underglow is a soft elliptical gradient and headlight beams/glow are fainter with no hard edges. Arqade + CrazyGames package (zip rebuilt)
 - **2026-12-11** — Turbo Racer 3D **GARAGE** (Dylan): tap 🔧 GARAGE for cars + paint + engine in one place — **6 different cars** (Starter Sedan FREE, Sports Coupe 400, Taxi Turbo 900, Muscle Beast 1,500, Police Pursuit 2,500, Meteor Supercar 4,000 coins; distinct looks — taxi sign/police light bar/hood scoop/big wing — and speed/grip/turbo stats, owned + selected saved), **all paint colors still FREE**, and **engine upgrades now COST coins** (Dylan reversed free tune: Lv0→1 = 10 coins scaling to Lv99→100 = 208, +1/+10 buttons show total cost, clear need-coins message). Arqade + CrazyGames package (zip rebuilt)
