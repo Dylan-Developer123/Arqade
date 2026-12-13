@@ -469,7 +469,7 @@
   function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
   var bank=lsGet('turbo-bank',0), tune=lsGet('turbo-tune',0), paintIdx=lsGet('turbo-paint',0), paintsOwned=lsGet('turbo-paints',[0]);
   var PAINTS=[{n:'Crimson',c:0xa50d24,css:'#a50d24',cost:0},{n:'Solar Gold',c:0xf5c542,css:'#f5c542',cost:0},{n:'Ocean',c:0x0e7fd6,css:'#0e7fd6',cost:0},{n:'Violet Storm',c:0x7c3aed,css:'#7c3aed',cost:0},{n:'Mint Phantom',c:0x10b981,css:'#10b981',cost:0},{n:'Midnight Chrome',c:0x22242e,css:'#22242e',cost:0}];
-  var TUNE_MAX=100; tune=Math.max(0,Math.min(tune,TUNE_MAX)); var BUILD='v7.4 · 2026.12.12'; var bestScore=lsGet('turbo-best',0);
+  var TUNE_MAX=100; tune=Math.max(0,Math.min(tune,TUNE_MAX)); var BUILD='v7.5 · 2026.12.12'; var bestScore=lsGet('turbo-best',0);
   // Dylan 2026-12-11: engine upgrades COST coins again; colors stay free; garage with different cars
   function tuneCost(lv){return 10+lv*2;} // Lv0->1: 10 coins ... Lv99->100: 208 coins
   function tuneCostN(n){var t=0;for(var i=0;i<n&&tune+i<TUNE_MAX;i++)t+=tuneCost(tune+i);return t;}
@@ -1033,10 +1033,10 @@
     mix3(FOG_COLS, f, tmpCol); scene.fog.color.copy(tmpCol);
     mesaMat.opacity = f[0]*0.35;
     for (var mi2 = 0; mi2 < mesas.length; mi2++) mesas[mi2].visible = f[0] > 0.02;
-    waterMat.opacity = f[2] * 0.94;
-    for (var wi = 0; wi < waters.length; wi++) waters[wi].visible = f[2] > 0.02;
-    foamMat.opacity = f[2] * 0.4;
-    for (var fi2 = 0; fi2 < foams.length; fi2++) foams[fi2].visible = f[2] > 0.02;
+    waterMat.opacity = 0; /* v7.5 grass not water */
+    for (var wi = 0; wi < waters.length; wi++) waters[wi].visible = false;
+    foamMat.opacity = 0;
+    for (var fi2 = 0; fi2 < foams.length; fi2++) foams[fi2].visible = false;
     fenceMat.opacity = f[1];
     fenceGroup.visible = f[1] > 0.02;
     var best = 0; for (var bi2 = 1; bi2 < 3; bi2++) if (f[bi2] > f[best]) best = bi2;
