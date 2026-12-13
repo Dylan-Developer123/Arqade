@@ -469,7 +469,7 @@
   function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
   var bank=lsGet('turbo-bank',0), tune=lsGet('turbo-tune',0), paintIdx=lsGet('turbo-paint',0), paintsOwned=lsGet('turbo-paints',[0]);
   var PAINTS=[{n:'Crimson',c:0xa50d24,css:'#a50d24',cost:0},{n:'Solar Gold',c:0xf5c542,css:'#f5c542',cost:0},{n:'Ocean',c:0x0e7fd6,css:'#0e7fd6',cost:0},{n:'Violet Storm',c:0x7c3aed,css:'#7c3aed',cost:0},{n:'Mint Phantom',c:0x10b981,css:'#10b981',cost:0},{n:'Midnight Chrome',c:0x22242e,css:'#22242e',cost:0}];
-  var TUNE_MAX=100; tune=Math.max(0,Math.min(tune,TUNE_MAX)); var BUILD='v7.5 · 2026.12.12'; var bestScore=lsGet('turbo-best',0);
+  var TUNE_MAX=100; tune=Math.max(0,Math.min(tune,TUNE_MAX)); var BUILD='v7.6 · 2026.12.12'; var bestScore=lsGet('turbo-best',0);
   // Dylan 2026-12-11: engine upgrades COST coins again; colors stay free; garage with different cars
   function tuneCost(lv){return 10+lv*2;} // Lv0->1: 10 coins ... Lv99->100: 208 coins
   function tuneCostN(n){var t=0;for(var i=0;i<n&&tune+i<TUNE_MAX;i++)t+=tuneCost(tune+i);return t;}
@@ -1349,10 +1349,9 @@
   (function(){
     for(var ci=0;ci<8;ci++){
       var cg=new THREE.Group();
-      var cr=new THREE.Mesh(new THREE.PlaneGeometry(150,11),new THREE.MeshPhongMaterial({color:0x33333c,shininess:40,specular:0x444444}));
-      cr.rotation.x=-Math.PI/2;cr.position.y=0.008;cr.receiveShadow=true;cg.add(cr);
+      [-1,1].forEach(function(csd){var cr=new THREE.Mesh(new THREE.PlaneGeometry(66,8),new THREE.MeshPhongMaterial({color:0x33333c,shininess:40,specular:0x444444}));cr.rotation.x=-Math.PI/2;cr.position.set(csd*42,0.008,0);cr.receiveShadow=true;cg.add(cr);});
       for(var dx=-70;dx<=70;dx+=8){if(Math.abs(dx)<9)continue;var dash=new THREE.Mesh(new THREE.PlaneGeometry(3.6,0.28),new THREE.MeshBasicMaterial({color:0xe8e2d2}));dash.rotation.x=-Math.PI/2;dash.position.set(dx,0.02,0);cg.add(dash);}
-      [-5.2,5.2].forEach(function(dz){var edge=new THREE.Mesh(new THREE.PlaneGeometry(150,0.3),new THREE.MeshBasicMaterial({color:0xf5c542}));edge.rotation.x=-Math.PI/2;edge.position.set(0,0.02,dz);cg.add(edge);});
+      [-3.8,3.8].forEach(function(dz){[-1,1].forEach(function(esd){var edge=new THREE.Mesh(new THREE.PlaneGeometry(66,0.3),new THREE.MeshBasicMaterial({color:0xf5c542}));edge.rotation.x=-Math.PI/2;edge.position.set(esd*42,0.02,dz);cg.add(edge);});});
       addMover(cg,78*8,-ci*78-30);
     }
   })();
