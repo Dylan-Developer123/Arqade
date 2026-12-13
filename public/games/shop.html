@@ -45,7 +45,7 @@
     <h1>🛒 Orb Shop</h1>
     <p>Spend the Orbs you earn from daily and weekly tasks. One name color and one title at a time.</p>
     <div id="balLine">Your balance: <b>…</b></div>
-    <div style="margin-top:6px;font-size:13.5px;opacity:.85;">⭐ Every game has a <b>2X gamepass</b> you can buy with Orbs — <b>10 Orbs</b> in Featured games, <b>2 Orbs</b> in the rest. Look for the gold pill inside the game.</div>
+    <div style="margin-top:6px;font-size:13.5px;opacity:.85;">⭐ Every game has a <b>2X gamepass</b> you can buy with Orbs — <b>250 Orbs</b> in Featured games, <b>100 Orbs</b> in the rest. Look for the gold pill inside the game.</div>
     <div id="retNote"></div>
   </div>
   <div class="sec" style="border-bottom:1px solid #2c2c48;">
@@ -156,8 +156,9 @@
   }
   function renderTasks(d) {
     balEl.innerHTML = '<img src="/orb.svg" alt="" style="width:19px;height:19px;vertical-align:-3px;"> ' + d.orbs;
-    dailyEl.innerHTML = d.daily.map(trow).join('');
-    weeklyEl.innerHTML = d.weekly.map(trow).join('');
+    var tasks = d.tasks || [];
+    dailyEl.innerHTML = tasks.filter(function (t) { return t.freq === 'daily'; }).map(trow).join('');
+    weeklyEl.innerHTML = tasks.filter(function (t) { return t.freq === 'weekly'; }).map(trow).join('');
     document.querySelectorAll('[data-claim]').forEach(function (b) {
       b.onclick = async function () {
         b.disabled = true;
