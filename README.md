@@ -8,7 +8,8 @@ Free browser games. One account for every game — no downloads, just play.
 
 - **City Pursuit 3D** — GTA-style open city: steal cars, drift through traffic, and lose the cops to drop your wanted stars
 - **Mining Simulator** — dig through 100 stages, collect coins and gems, buy enchants, and mine in a shared multiplayer world
-- **Turbo Racer 3D** — sunset highway in full 3D; chain near-miss combos into RUSH ×2, outrun 4 rivals, garage with 6 cars
+- **Comet Driver** — watch Comet learn to drive: 20 AI cars evolve on Rookie Arch, best brain mutates each generation, live brain panel, or drive yourself
+- **Turbo Racer 3D** — sunset highway in full 3D; chain near-miss combos into RUSH ×2, outrun 4 rivals, garage with 20 cars
 - **Bloxcraft** — a 3D voxel Earth you can mine and build on: landmarks, animals, day & night, Creative and Survival
 - **Clicker Simulator** — click the big coin, buy upgrades, and rebirth for a multiplier that doubles every time
 - **Meteor AI** — Arqade's own AI: chat help, a bot player in the multiplayer games, and a Code mode that builds playable games
@@ -31,6 +32,10 @@ Free browser games. One account for every game — no downloads, just play.
 - Works on iPad, phone, and computer
 
 ## Latest updates
+
+- **2026-12-14** — **Comet Driver** new Featured game (Dylan video: AI learning to drive, use Comet): Rookie Arch track, 20 neural-net cars with sensor rays, generation/best-time HUD, live BRAIN panel (sees→thinks→does), best brain saved + mutated each generation, FOLLOW/MAP, 1-8x speed, DRIVE mode (arrows/WASD/touch)
+
+- **2026-12-13** — Turbo Racer 3D **v7.6 + CrazyGames resubmission**: roadside rebuilt from Dylan's iPad screenshots (sidewalks, curbs, storefronts, billboards clear of buildings, parked cars, hedges), ultra-realistic rendering, road dots scroll with speed, realistic buildings, grass everywhere (no sand/water), cross roads only between the side buildings and never across the main road; garage fits the whole screen with 2x car tabs, sharp spinning car, cost hidden once bought, engine upgrades only once owned; touch controls raised and 2x size, fullscreen keeps the GUI, Fullscreen/Orbs/2X buttons above the steering controls. Old rejected CrazyGames submission deleted at Dylan's order and v7.6 resubmitted as **Game ID 225768 — AWAITING REVIEW** (Basic Launch, Driving, real-gameplay covers + previews, no exclusivity, no bank/tax; no Orbs on CrazyGames). Orb Shop header verified live showing 250 / 100 Orbs
 
 - **2026-12-12** — Turbo Racer 3D **v6: 20 cars, no emojis, note-layout garage** (Dylan sketch): left car list with mini car images, big 3D car preview center, Stats panel right with **Test drive** (free 60 seconds, no coins earned) + **Buy/Select**; 14 new cars (Beach Buggy → Crown Hyperion, 5,000–52,000 coins), paints still free, engine 10→208 coins. Emoji-free GUI throughout. Arqade + CrazyGames package
 
