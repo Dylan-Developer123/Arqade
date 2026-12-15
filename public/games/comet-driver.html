@@ -20,7 +20,7 @@ button.on{background:#e94f2d}button:active{transform:scale(.97)}
 </style></head><body>
 <canvas id="game"></canvas>
 <div class="hud"><span>☄️ COMET DRIVER</span><span>GEN</span><b id="gen">1</b><span>⏱</span><b id="time">0:00.00</b><span>🏆 BEST</span><b class="gold" id="best">--</b><span>ALIVE</span><b id="alive">20</b></div>
-<div id="goal"><b>NEXT GOAL</b><br>Teach Comet to finish Rookie Arch<br><span id="status">Generation 1 is learning…</span></div>
+<div id="goal"><b>NEXT GOAL</b><br>Teach Comet to finish Rookie Arch — about 50 tries<br><span id="status">Generation 1 is learning…</span></div>
 <div id="msg"></div>
 <div id="brain"><h3>🧠 BRAIN · LIVE</h3><small>SEES → THINKS → DOES &nbsp;·&nbsp; <span id="brainName">Comet v1</span></small><canvas id="net" width="520" height="300"></canvas><small id="brainInfo">Sensors watch the walls. Best brain copies + mutates each generation.</small></div>
 <div id="touch"><button id="left">◀</button><button id="right">▶</button></div>
@@ -40,17 +40,17 @@ const ROAD=190;
 function nearest(x,y){let bi=0,bd=1e18;for(let i=0;i<pts.length;i++){let dx=x-pts[i].x,dy=y-pts[i].y,d=dx*dx+dy*dy;if(d<bd){bd=d;bi=i}}return{i:bi,d:Math.sqrt(bd)}}
 function tangent(i){let a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)];return Math.atan2(b.y-a.y,b.x-a.x)}
 // Neural net 7 inputs -> 8 hidden -> 2 outputs (steer, gas)
-function randBrain(){let r=()=> (Math.random()*2-1)*1.4;return{w1:Array.from({length:8},()=>Array.from({length:7},r)),b1:Array.from({length:8},r),w2:Array.from({length:2},()=>Array.from({length:8},r)),b2:[0,0.6]}}
+function randBrain(){let r=()=> (Math.random()*2-1)*0.75;return{w1:Array.from({length:8},()=>Array.from({length:7},r)),b1:Array.from({length:8},r),w2:Array.from({length:2},()=>Array.from({length:8},r)),b2:[0,0.1]}}
 function cloneBrain(b,mut){let m=v=>v+(Math.random()<.85?(Math.random()*2-1)*mut:0);return{w1:b.w1.map(r=>r.map(m)),b1:b.b1.map(m),w2:b.w2.map(r=>r.map(m)),b2:b.b2.map(m)}}
 function think(b,inp){let h=b.w1.map((r,i)=>Math.tanh(r.reduce((s,w,j)=>s+w*inp[j],b.b1[i])));let o=b.w2.map((r,i)=>Math.tanh(r.reduce((s,w,j)=>s+w*h[j],b.b2[i])));return{h,o}}
 const COLORS=['#f5c542','#22c55e','#f97316','#ef4444','#38bdf8','#a78bfa','#f472b6','#e2e8f0'];
-let gen=1,bestTime=+(localStorage.getItem('cometDriverBest')||0)||null,savedBrain=null;
-try{savedBrain=JSON.parse(localStorage.getItem('cometDriverBrain')||'null')}catch(e){}
+let gen=1,bestTime=+(localStorage.getItem('cometDriverBestV2')||0)||null,savedBrain=null;
+try{savedBrain=JSON.parse(localStorage.getItem('cometDriverBrainV2')||'null')}catch(e){}
 let cars=[],raceTime=0,speedMul=1,follow=true,playerMode=false,keys={},finished=false;
 function makeCars(parent){
  cars=[];raceTime=0;finished=false;
  for(let i=0;i<20;i++){
-  let brain=i===0&&parent?cloneBrain(parent,0):parent?cloneBrain(parent,i<6?.12:.32):randBrain();
+  let brain=i===0&&parent?cloneBrain(parent,0):parent?cloneBrain(parent,i<6?.025:.07):randBrain();
   cars.push({x:pts[2].x+(i%4-1.5)*34,y:pts[2].y+Math.floor(i/4)*46,a:tangent(2),v:0,brain,alive:true,prog:2,fitness:0,color:i===0?'#f5c542':COLORS[i%COLORS.length],name:i===0?'Comet v'+gen:'',sensors:[],h:[],o:[0,0],isPlayer:false});
  }
  if(playerMode){cars[0].isPlayer=true;cars[0].name='YOU';cars[0].color='#f5c542'}
@@ -69,15 +69,15 @@ function step(dt){
   c.sensors=sensors(c);
   let steer,gas;
   if(c.isPlayer){steer=(keys.ArrowLeft||keys.a?-1:0)+(keys.ArrowRight||keys.d?1:0);gas=keys.ArrowDown||keys.s?.25:1;c.o=[steer,gas];c.h=Array(8).fill(0)}
-  else{let t=think(c.brain,c.sensors);c.h=t.h;c.o=t.o;steer=t.o[0];gas=.45+.55*(t.o[1]*.5+.5)}
+  else{let t=think(c.brain,c.sensors);c.h=t.h;c.o=t.o;steer=t.o[0];gas=.32+.48*(t.o[1]*.5+.5)}
   c.a+=steer*2.35*dt*Math.min(1,c.v/180+.25);
   c.v+= (gas*430-c.v)*Math.min(1,dt*1.5);
   c.x+=Math.cos(c.a)*c.v*dt;c.y+=Math.sin(c.a)*c.v*dt;
   let n=nearest(c.x,c.y);c.prog=Math.max(c.prog,n.i);c.fitness=c.prog*10-raceTime*2;
   if(n.d>ROAD/2-16){c.alive=false;c.fitness-=80}
   if(n.i>=pts.length-4&&!finished){finished=true;c.alive=false;c.finish=raceTime;
-    if(!bestTime||raceTime<bestTime){bestTime=raceTime;localStorage.setItem('cometDriverBest',bestTime)}
-    localStorage.setItem('cometDriverBrain',JSON.stringify(c.brain));
+    if(!bestTime||raceTime<bestTime){bestTime=raceTime;localStorage.setItem('cometDriverBestV2',bestTime)}
+    localStorage.setItem('cometDriverBrainV2',JSON.stringify(c.brain));
     showMsg('🏆 Comet finished in '+fmt(raceTime)+'! Next generation…');setTimeout(nextGen,1800);}
  }
  if(!any&&!finished){showMsg('Generation '+gen+' crashed — best brain evolves…');finished=true;setTimeout(nextGen,1300)}
@@ -148,7 +148,7 @@ let last=performance.now();
 function loop(now){let dt=Math.min(.033,(now-last)/1000);last=now;for(let i=0;i<speedMul;i++)step(dt);draw();requestAnimationFrame(loop)}
 document.getElementById('follow').onclick=e=>{follow=!follow;e.target.classList.toggle('on',follow);e.target.textContent=follow?'FOLLOW':'MAP'};
 document.getElementById('speed').onclick=e=>{speedMul=speedMul>=8?1:speedMul*2;e.target.textContent='⏩ '+speedMul+'×'};
-document.getElementById('reset').onclick=()=>{localStorage.removeItem('cometDriverBrain');localStorage.removeItem('cometDriverBest');bestTime=null;gen=1;makeCars(null);showMsg('Brain reset — Comet learns from scratch');setTimeout(hideMsg,1600)};
+document.getElementById('reset').onclick=()=>{localStorage.removeItem('cometDriverBrainV2');localStorage.removeItem('cometDriverBestV2');bestTime=null;gen=1;makeCars(null);showMsg('Brain reset — Comet learns from scratch');setTimeout(hideMsg,1600)};
 document.getElementById('drive').onclick=e=>{playerMode=!playerMode;e.target.classList.toggle('on',playerMode);e.target.textContent=playerMode?'☄️ WATCH COMET':'🏎️ DRIVE';document.getElementById('touch').style.display=playerMode?'flex':'none';makeCars(cars[0]?.brain)};
 addEventListener('keydown',e=>keys[e.key]=true);addEventListener('keyup',e=>keys[e.key]=false);
 [['left','ArrowLeft'],['right','ArrowRight']].forEach(([id,k])=>{let el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});el.addEventListener('pointerup',()=>keys[k]=false);el.addEventListener('pointerleave',()=>keys[k]=false)});
