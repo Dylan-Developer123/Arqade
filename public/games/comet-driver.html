@@ -1,0 +1,156 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Comet Driver — AI Learns to Drive | Arqade</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#63b7dc;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#fff}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hud{position:fixed;left:50%;transform:translateX(-50%);top:10px;display:flex;gap:8px;align-items:center;background:rgba(10,31,58,.92);border:1px solid rgba(125,211,252,.35);border-radius:12px;padding:8px 14px;font-weight:800;box-shadow:0 8px 30px rgba(0,0,0,.25);z-index:5;white-space:nowrap}
+.hud span{opacity:.75;font-size:12px}.hud b{font-size:18px}.gold{color:#f5c542}
+#goal{position:fixed;left:12px;top:64px;background:rgba(10,31,58,.9);border-radius:12px;padding:10px 12px;z-index:5;font-size:13px;line-height:1.45}
+#goal b{color:#f5c542}
+#brain{position:fixed;right:12px;bottom:74px;width:280px;background:rgba(8,25,48,.93);border:1px solid rgba(125,211,252,.35);border-radius:14px;padding:10px;z-index:5}
+#brain h3{margin:0 0 4px;font-size:13px;letter-spacing:.08em}#brain small{opacity:.75}
+#net{width:100%;height:150px;display:block}
+#bar{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;display:flex;gap:8px;z-index:6}
+button{border:0;border-radius:10px;padding:12px 16px;font-weight:900;font-size:15px;cursor:pointer;background:#12365f;color:#fff}
+button.on{background:#e94f2d}button:active{transform:scale(.97)}
+#msg{position:fixed;left:50%;top:118px;transform:translateX(-50%);background:rgba(10,31,58,.92);padding:10px 16px;border-radius:999px;font-weight:900;z-index:7;display:none}
+#touch{position:fixed;inset:auto 0 70px 0;display:none;justify-content:space-between;padding:0 18px;z-index:6;pointer-events:none}
+#touch button{pointer-events:auto;width:74px;height:74px;border-radius:50%;font-size:28px;background:rgba(10,31,58,.75)}
+@media(max-width:760px){#brain{width:205px;bottom:150px}#net{height:105px}#goal{display:none}.hud{font-size:13px;padding:7px 9px}.hud b{font-size:15px}button{padding:11px 12px}}
+</style></head><body>
+<canvas id="game"></canvas>
+<div class="hud"><span>☄️ COMET DRIVER</span><span>GEN</span><b id="gen">1</b><span>⏱</span><b id="time">0:00.00</b><span>🏆 BEST</span><b class="gold" id="best">--</b><span>ALIVE</span><b id="alive">20</b></div>
+<div id="goal"><b>NEXT GOAL</b><br>Teach Comet to finish Rookie Arch<br><span id="status">Generation 1 is learning…</span></div>
+<div id="msg"></div>
+<div id="brain"><h3>🧠 BRAIN · LIVE</h3><small>SEES → THINKS → DOES &nbsp;·&nbsp; <span id="brainName">Comet v1</span></small><canvas id="net" width="520" height="300"></canvas><small id="brainInfo">Sensors watch the walls. Best brain copies + mutates each generation.</small></div>
+<div id="touch"><button id="left">◀</button><button id="right">▶</button></div>
+<div id="bar"><button onclick="location.href='/'">⌂ LOBBY</button><button id="follow" class="on">FOLLOW</button><button id="speed">⏩ 1×</button><button id="reset">↺ RESET BRAIN</button><button id="drive">🏎️ DRIVE</button></div>
+<script>
+const cv=document.getElementById('game'),ctx=cv.getContext('2d'),net=document.getElementById('net'),nctx=net.getContext('2d');
+let W,H,DPR;function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}addEventListener('resize',resize);resize();
+// Rookie Arch centerline (world coords)
+const pts=[];for(let i=0;i<=40;i++){let t=i/40;pts.push({x:Math.sin(t*Math.PI)*520,y:900-t*1500})} // arch curve
+// make nicer: straight, curve right, straight finish via sampled spline-ish points
+pts.length=0;
+const ctrl=[{x:0,y:1000},{x:0,y:650},{x:40,y:350},{x:220,y:80},{x:520,y:-80},{x:820,y:-40},{x:980,y:220},{x:980,y:650}];
+function catmull(p0,p1,p2,p3,t){let t2=t*t,t3=t2*t;return{x:.5*((2*p1.x)+(-p0.x+p2.x)*t+(2*p0.x-5*p1.x+4*p2.x-p3.x)*t2+(-p0.x+3*p1.x-3*p2.x+p3.x)*t3),y:.5*((2*p1.y)+(-p0.y+p2.y)*t+(2*p0.y-5*p1.y+4*p2.y-p3.y)*t2+(-p0.y+3*p1.y-3*p2.y+p3.y)*t3)}}
+for(let i=0;i<ctrl.length-1;i++)for(let j=0;j<24;j++)pts.push(catmull(ctrl[Math.max(0,i-1)],ctrl[i],ctrl[i+1],ctrl[Math.min(ctrl.length-1,i+2)],j/24));
+pts.push(ctrl[ctrl.length-1]);
+const ROAD=190;
+function nearest(x,y){let bi=0,bd=1e18;for(let i=0;i<pts.length;i++){let dx=x-pts[i].x,dy=y-pts[i].y,d=dx*dx+dy*dy;if(d<bd){bd=d;bi=i}}return{i:bi,d:Math.sqrt(bd)}}
+function tangent(i){let a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)];return Math.atan2(b.y-a.y,b.x-a.x)}
+// Neural net 7 inputs -> 8 hidden -> 2 outputs (steer, gas)
+function randBrain(){let r=()=> (Math.random()*2-1)*1.4;return{w1:Array.from({length:8},()=>Array.from({length:7},r)),b1:Array.from({length:8},r),w2:Array.from({length:2},()=>Array.from({length:8},r)),b2:[0,0.6]}}
+function cloneBrain(b,mut){let m=v=>v+(Math.random()<.85?(Math.random()*2-1)*mut:0);return{w1:b.w1.map(r=>r.map(m)),b1:b.b1.map(m),w2:b.w2.map(r=>r.map(m)),b2:b.b2.map(m)}}
+function think(b,inp){let h=b.w1.map((r,i)=>Math.tanh(r.reduce((s,w,j)=>s+w*inp[j],b.b1[i])));let o=b.w2.map((r,i)=>Math.tanh(r.reduce((s,w,j)=>s+w*h[j],b.b2[i])));return{h,o}}
+const COLORS=['#f5c542','#22c55e','#f97316','#ef4444','#38bdf8','#a78bfa','#f472b6','#e2e8f0'];
+let gen=1,bestTime=+(localStorage.getItem('cometDriverBest')||0)||null,savedBrain=null;
+try{savedBrain=JSON.parse(localStorage.getItem('cometDriverBrain')||'null')}catch(e){}
+let cars=[],raceTime=0,speedMul=1,follow=true,playerMode=false,keys={},finished=false;
+function makeCars(parent){
+ cars=[];raceTime=0;finished=false;
+ for(let i=0;i<20;i++){
+  let brain=i===0&&parent?cloneBrain(parent,0):parent?cloneBrain(parent,i<6?.12:.32):randBrain();
+  cars.push({x:pts[2].x+(i%4-1.5)*34,y:pts[2].y+Math.floor(i/4)*46,a:tangent(2),v:0,brain,alive:true,prog:2,fitness:0,color:i===0?'#f5c542':COLORS[i%COLORS.length],name:i===0?'Comet v'+gen:'',sensors:[],h:[],o:[0,0],isPlayer:false});
+ }
+ if(playerMode){cars[0].isPlayer=true;cars[0].name='YOU';cars[0].color='#f5c542'}
+ document.getElementById('gen').textContent=gen;
+ document.getElementById('brainName').textContent='Comet v'+gen;
+ document.getElementById('status').textContent='Generation '+gen+' is learning…';
+}
+function sensors(c){
+ let out=[];const angs=[-1.15,-.7,-.35,0,.35,.7,1.15];
+ for(let da of angs){let d=0;for(d=10;d<340;d+=12){let x=c.x+Math.cos(c.a+da)*d,y=c.y+Math.sin(c.a+da)*d;if(nearest(x,y).d>ROAD/2-8)break}out.push(Math.min(1,d/340))}
+ return out;
+}
+function step(dt){
+ raceTime+=dt;let any=false;
+ for(let c of cars){if(!c.alive)continue;any=true;
+  c.sensors=sensors(c);
+  let steer,gas;
+  if(c.isPlayer){steer=(keys.ArrowLeft||keys.a?-1:0)+(keys.ArrowRight||keys.d?1:0);gas=keys.ArrowDown||keys.s?.25:1;c.o=[steer,gas];c.h=Array(8).fill(0)}
+  else{let t=think(c.brain,c.sensors);c.h=t.h;c.o=t.o;steer=t.o[0];gas=.45+.55*(t.o[1]*.5+.5)}
+  c.a+=steer*2.35*dt*Math.min(1,c.v/180+.25);
+  c.v+= (gas*430-c.v)*Math.min(1,dt*1.5);
+  c.x+=Math.cos(c.a)*c.v*dt;c.y+=Math.sin(c.a)*c.v*dt;
+  let n=nearest(c.x,c.y);c.prog=Math.max(c.prog,n.i);c.fitness=c.prog*10-raceTime*2;
+  if(n.d>ROAD/2-16){c.alive=false;c.fitness-=80}
+  if(n.i>=pts.length-4&&!finished){finished=true;c.alive=false;c.finish=raceTime;
+    if(!bestTime||raceTime<bestTime){bestTime=raceTime;localStorage.setItem('cometDriverBest',bestTime)}
+    localStorage.setItem('cometDriverBrain',JSON.stringify(c.brain));
+    showMsg('🏆 Comet finished in '+fmt(raceTime)+'! Next generation…');setTimeout(nextGen,1800);}
+ }
+ if(!any&&!finished){showMsg('Generation '+gen+' crashed — best brain evolves…');finished=true;setTimeout(nextGen,1300)}
+ if(raceTime>28&&!finished){finished=true;showMsg('Time up — evolving best brain…');setTimeout(nextGen,1000)}
+}
+function nextGen(){
+ let sorted=[...cars].sort((a,b)=>(b.finish?-9999+b.fitness:b.fitness)-(a.finish?-9999+a.fitness:a.fitness));
+ // finisher first
+ sorted.sort((a,b)=>((a.finish||999)-(b.finish||999))||(b.fitness-a.fitness));
+ let parent=sorted[0].brain;gen++;makeCars(parent);hideMsg();
+}
+function fmt(t){let m=Math.floor(t/60),s=t-m*60;return m+':'+s.toFixed(2).padStart(5,'0')}
+function showMsg(s){let e=document.getElementById('msg');e.textContent=s;e.style.display='block'}
+function hideMsg(){document.getElementById('msg').style.display='none'}
+function drawCar(c,cam){
+ ctx.save();ctx.translate(c.x-cam.x,c.y-cam.y);ctx.rotate(c.a);
+ ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(-24,-11,50,24);
+ ctx.fillStyle='#111827';[[-18,-17],[12,-17],[-18,10],[12,10]].forEach(p=>ctx.fillRect(p[0],p[1],15,8));
+ ctx.fillStyle=c.color;ctx.beginPath();ctx.moveTo(30,0);ctx.lineTo(8,-9);ctx.lineTo(-22,-12);ctx.lineTo(-28,0);ctx.lineTo(-22,12);ctx.lineTo(8,9);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#0f2b4c';ctx.fillRect(-8,-7,17,14);ctx.fillStyle=c.color;ctx.fillRect(-30,-16,7,32);
+ ctx.restore();
+ if(c.name){ctx.save();ctx.translate(c.x-cam.x,c.y-cam.y-38);ctx.font='900 13px system-ui';let w=ctx.measureText(c.name).width+16;ctx.fillStyle=c.isPlayer?'#e94f2d':'#f5c542';ctx.beginPath();ctx.roundRect(-w/2,-14,w,22,6);ctx.fill();ctx.fillStyle='#111';ctx.textAlign='center';ctx.fillText(c.name,0,2);ctx.restore()}
+}
+function draw(){
+ let alive=cars.filter(c=>c.alive);let focus=alive.sort((a,b)=>b.prog-a.prog)[0]||cars[0];
+ let cam=follow&&focus?{x:focus.x-W/2,y:focus.y-H*.62}:{x:480-W/2,y:250-H/2};
+ let scale=follow?Math.min(1.15,Math.max(.62,W/1100)):.52;
+ ctx.fillStyle='#63b7dc';ctx.fillRect(0,0,W,H);
+ ctx.save();ctx.translate(W/2,H/2);ctx.scale(scale,scale);ctx.translate(-W/2,-H/2);
+ // road shadow/base
+ for(let pass=0;pass<3;pass++){
+  ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x-cam.x,p.y-cam.y):ctx.moveTo(p.x-cam.x,p.y-cam.y));
+  ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.strokeStyle=pass===0?'rgba(255,255,255,.55)':pass===1?'#dbeafe':'#394150';
+  ctx.lineWidth=pass===0?ROAD+34:pass===1?ROAD+16:ROAD;ctx.stroke();
+ }
+ // curbs
+ for(let i=0;i<pts.length;i+=3){let p=pts[i],a=tangent(i),nx=Math.cos(a+Math.PI/2),ny=Math.sin(a+Math.PI/2);
+  ctx.fillStyle=(i/3)%2?'#ef4444':'#fff';
+  [[1],[-1]].forEach(s=>{ctx.save();ctx.translate(p.x-cam.x+nx*s*(ROAD/2+7),p.y-cam.y+ny*s*(ROAD/2+7));ctx.rotate(a);ctx.fillRect(-18,-7,36,14);ctx.restore()});
+ }
+ // center dashes
+ ctx.strokeStyle='rgba(255,255,255,.65)';ctx.lineWidth=4;ctx.setLineDash([28,30]);ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x-cam.x,p.y-cam.y):ctx.moveTo(p.x-cam.x,p.y-cam.y));ctx.stroke();ctx.setLineDash([]);
+ // start/finish
+ [[3,'START'],[pts.length-4,'FINISH']].forEach(([i,label])=>{let p=pts[i],a=tangent(i);ctx.save();ctx.translate(p.x-cam.x,p.y-cam.y);ctx.rotate(a);
+  for(let r=0;r<2;r++)for(let c=0;c<10;c++){ctx.fillStyle=(r+c)%2?'#111':'#fff';ctx.fillRect(r*14-14,-ROAD/2+c*(ROAD/10),14,ROAD/10)}
+  ctx.rotate(-a);ctx.fillStyle='#0a1f3a';ctx.beginPath();ctx.roundRect(-58,-ROAD/2-48,116,34,8);ctx.fill();ctx.fillStyle='#fff';ctx.font='900 20px system-ui';ctx.textAlign='center';ctx.fillText(label,0,-ROAD/2-25);ctx.restore()});
+ // sensor rays for focus
+ if(focus&&focus.alive){ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=2;[-1.15,-.7,-.35,0,.35,.7,1.15].forEach((da,i)=>{let d=(focus.sensors[i]||0)*340;ctx.beginPath();ctx.moveTo(focus.x-cam.x,focus.y-cam.y);ctx.lineTo(focus.x-cam.x+Math.cos(focus.a+da)*d,focus.y-cam.y+Math.sin(focus.a+da)*d);ctx.stroke()})}
+ cars.forEach(c=>drawCar(c,cam));
+ ctx.restore();
+ document.getElementById('time').textContent=fmt(raceTime);
+ document.getElementById('best').textContent=bestTime?fmt(bestTime):'--';
+ document.getElementById('alive').textContent=cars.filter(c=>c.alive).length;
+ drawNet(focus);
+}
+function drawNet(c){
+ nctx.clearRect(0,0,520,300);if(!c)return;
+ const inp=c.sensors.length?c.sensors:Array(7).fill(0),h=c.h.length?c.h:Array(8).fill(0),o=c.o;
+ function lines(x1,ys1,x2,ys2,vals){ys1.forEach((y,i)=>ys2.forEach((y2,j)=>{let v=vals?vals[j]:0;nctx.strokeStyle=v>0?'rgba(34,197,94,.55)':'rgba(244,114,182,.5)';nctx.lineWidth=1+Math.abs(v)*2;nctx.beginPath();nctx.moveTo(x1,y);nctx.quadraticCurveTo((x1+x2)/2,y,(x1+x2)/2,y2);nctx.quadraticCurveTo((x1+x2)/2,y2,x2,y2);nctx.stroke()}))}
+ let iy=inp.map((_,i)=>35+i*38),hy=h.map((_,i)=>25+i*36),oy=[95,205];
+ lines(70,iy,255,hy,h);lines(255,hy,430,oy,o);
+ function dots(x,ys,vals,color){ys.forEach((y,i)=>{nctx.beginPath();nctx.arc(x,y,11,0,7);nctx.fillStyle=color;nctx.globalAlpha=.35+Math.abs(vals[i]||0)*.65;nctx.fill();nctx.globalAlpha=1;nctx.strokeStyle='#fff';nctx.stroke()})}
+ dots(70,iy,inp,'#f97316');dots(255,hy,h,'#38bdf8');dots(430,oy,o,'#22c55e');
+ nctx.fillStyle='#fff';nctx.font='700 20px system-ui';nctx.fillText('STEER',455,102);nctx.fillText('GAS',455,212);
+}
+let last=performance.now();
+function loop(now){let dt=Math.min(.033,(now-last)/1000);last=now;for(let i=0;i<speedMul;i++)step(dt);draw();requestAnimationFrame(loop)}
+document.getElementById('follow').onclick=e=>{follow=!follow;e.target.classList.toggle('on',follow);e.target.textContent=follow?'FOLLOW':'MAP'};
+document.getElementById('speed').onclick=e=>{speedMul=speedMul>=8?1:speedMul*2;e.target.textContent='⏩ '+speedMul+'×'};
+document.getElementById('reset').onclick=()=>{localStorage.removeItem('cometDriverBrain');localStorage.removeItem('cometDriverBest');bestTime=null;gen=1;makeCars(null);showMsg('Brain reset — Comet learns from scratch');setTimeout(hideMsg,1600)};
+document.getElementById('drive').onclick=e=>{playerMode=!playerMode;e.target.classList.toggle('on',playerMode);e.target.textContent=playerMode?'☄️ WATCH COMET':'🏎️ DRIVE';document.getElementById('touch').style.display=playerMode?'flex':'none';makeCars(cars[0]?.brain)};
+addEventListener('keydown',e=>keys[e.key]=true);addEventListener('keyup',e=>keys[e.key]=false);
+[['left','ArrowLeft'],['right','ArrowRight']].forEach(([id,k])=>{let el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});el.addEventListener('pointerup',()=>keys[k]=false);el.addEventListener('pointerleave',()=>keys[k]=false)});
+makeCars(savedBrain);requestAnimationFrame(loop);
+</script></body></html>
