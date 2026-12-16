@@ -717,11 +717,12 @@ async function createRenderer() {
   // context ourselves, health-check it, give a stillborn one a moment to revive
   // (preventDefault on contextlost is what allows restore), and only hand THREE
   // a context that actually answers questions.
+  // THREE r128 is WebGL1-first; asking Safari for WebGL2 first can leave the
+  // GPU wedged and make every later context return null on iPad.
   const plans = [
-    { types: ['webgl2'], opts: { antialias: true }, params: { antialias: true } },
-    { types: ['webgl2'], opts: { antialias: false, powerPreference: 'low-power', stencil: false }, params: { antialias: false, powerPreference: 'low-power', stencil: false, precision: 'mediump' } },
-    { types: ['webgl', 'experimental-webgl'], opts: { antialias: false, powerPreference: 'low-power', stencil: false }, params: { antialias: false, powerPreference: 'low-power', stencil: false, precision: 'mediump' } },
-    { types: ['webgl', 'experimental-webgl'], opts: { antialias: false, powerPreference: 'low-power', stencil: false }, params: { antialias: false, powerPreference: 'low-power', stencil: false, precision: 'lowp' } }
+    { types: ['webgl', 'experimental-webgl'], opts: { antialias: false, alpha: false, depth: true, stencil: false, failIfMajorPerformanceCaveat: false }, params: { antialias: false, alpha: false, stencil: false, precision: 'mediump', failIfMajorPerformanceCaveat: false } },
+    { types: ['webgl', 'experimental-webgl'], opts: { antialias: false, alpha: false, depth: true, stencil: false, powerPreference: 'low-power', failIfMajorPerformanceCaveat: false }, params: { antialias: false, alpha: false, stencil: false, powerPreference: 'low-power', precision: 'lowp', failIfMajorPerformanceCaveat: false } },
+    { types: ['webgl2'], opts: { antialias: false, alpha: false, stencil: false, failIfMajorPerformanceCaveat: false }, params: { antialias: false, alpha: false, stencil: false, precision: 'mediump', failIfMajorPerformanceCaveat: false } }
   ];
   let lastErr = null;
   for (const plan of plans) {
@@ -737,6 +738,7 @@ async function createRenderer() {
     } catch (e) {
       lastErr = e;
       try { const lx = gl && gl.getExtension('WEBGL_lose_context'); if (lx) lx.loseContext(); } catch (e2) {}
+      await new Promise(r => setTimeout(r, 900)); // let Safari release the failed GPU context
     }
   }
   throw lastErr || new Error('WebGL is unavailable');
