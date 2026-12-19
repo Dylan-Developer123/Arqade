@@ -33,6 +33,8 @@ Free browser games. One account for every game — no downloads, just play.
 
 ## Latest updates
 
+- **2026-12-19** — Admin players list fix: a bad save can no longer break admin commands, and a players-query failure now shows the real error instead of “That did not work.”
+
 - **2026-12-14** — **Comet Driver** new Featured game (Dylan video: AI learning to drive, use Comet): Rookie Arch track, 20 neural-net cars with sensor rays, generation/best-time HUD, live BRAIN panel (sees→thinks→does), best brain saved + mutated each generation, FOLLOW/MAP, 1-8x speed, DRIVE mode (arrows/WASD/touch)
 
 - **2026-12-13** — Turbo Racer 3D **v7.6 + CrazyGames resubmission**: roadside rebuilt from Dylan's iPad screenshots (sidewalks, curbs, storefronts, billboards clear of buildings, parked cars, hedges), ultra-realistic rendering, road dots scroll with speed, realistic buildings, grass everywhere (no sand/water), cross roads only between the side buildings and never across the main road; garage fits the whole screen with 2x car tabs, sharp spinning car, cost hidden once bought, engine upgrades only once owned; touch controls raised and 2x size, fullscreen keeps the GUI, Fullscreen/Orbs/2X buttons above the steering controls. Old rejected CrazyGames submission deleted at Dylan's order and v7.6 resubmitted as **Game ID 225768 — AWAITING REVIEW** (Basic Launch, Driving, real-gameplay covers + previews, no exclusivity, no bank/tax; no Orbs on CrazyGames). Orb Shop header verified live showing 250 / 100 Orbs
