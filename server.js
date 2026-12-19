@@ -1530,7 +1530,8 @@ async function main() {
   app.post('/api/admin', requireAuth, requireAdmin, async (req, res) => {
     const { command, amount, pick, armor, bag } = req.body || {};
     const row = await stmtGetSave.get(req.user.id);
-    const save = row ? JSON.parse(row.save_json) : {};
+    let save = {};
+    try { save = row ? JSON.parse(row.save_json) : {}; } catch (e) { save = {}; }
     const clamp = (v, lo, hi, dflt) => {
       const n = Number(v);
       return Number.isFinite(n) ? Math.max(lo, Math.min(hi, Math.floor(n))) : dflt;
@@ -1698,9 +1699,15 @@ async function main() {
         // Admin players list (Dylan's ask, 2026-12-10): every account, oldest
         // first. Never includes password hashes. Email is owner-only — other
         // tag-holders see names/tags/balances, not players' email addresses.
-        const rows = await db.prepare(
-          'SELECT id, username, display_name, email, is_owner, is_admin, is_moderator, is_developer, banned, coins, orbs, created_at FROM users ORDER BY id ASC LIMIT 500'
-        ).all();
+        let rows;
+        try {
+          rows = await db.prepare(
+            'SELECT id, username, display_name, email, is_owner, is_admin, is_moderator, is_developer, banned, coins, orbs, created_at FROM users ORDER BY id ASC LIMIT 500'
+          ).all();
+        } catch (e) {
+          console.error('admin players query failed:', e);
+          return res.status(500).json({ error: 'Players list failed: ' + (e && e.message ? e.message : 'database error') });
+        }
         const players = rows.map(u => ({
           id: u.id,
           username: u.username,
