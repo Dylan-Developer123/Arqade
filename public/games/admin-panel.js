@@ -561,8 +561,8 @@ try { arqApplyAppearance(); } catch (e) {}
     box.innerHTML = '';
     if (!arqPlayers) { box.innerHTML = '<div class="who" style="padding:8px 10px;">Loading players…</div>'; return; }
     const shown = arqPlayers.filter(p => !q ||
-      p.displayName.toLowerCase().includes(q) ||
-      p.username.toLowerCase().includes(q) ||
+      String(p.displayName || '').toLowerCase().includes(q) ||
+      String(p.username || '').toLowerCase().includes(q) ||
       (p.email || '').toLowerCase().includes(q));
     panel.querySelector('#arq-players-count').textContent = '(' + arqPlayers.length + ')';
     if (!shown.length) { box.innerHTML = '<div class="who" style="padding:8px 10px;">No players match that search.</div>'; return; }
