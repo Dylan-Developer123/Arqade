@@ -136,6 +136,191 @@ let gameMode = localStorage.getItem('cp_mode') || 'pursuit';
 if (!['explore', 'multiplayer', 'pursuit'].includes(gameMode)) gameMode = 'pursuit';
 let elapsed = 0, shake = 0, flashT = 0, submitted = false, heli = null, heliSpot = { x: 0, z: 0 };
 let smokePool = [], driftTime = 0, topSpeed = 0, sunLight = null, clouds = [], headlight = null, underLight = null, ceilMesh = null, groundMesh = null, terrMesh = null, composer = null, bloomPass = null;
+// ============================== SOUND (WebAudio, no files) ==============================
+// Self-contained synth engine: engine hum, wind, skid, siren, crash, UI, stings.
+// AudioContext is created/resumed only on a user gesture; every entry point is
+// try/catch-wrapped so audio can never break gameplay (incl. iPad Safari).
+const CPSound = (() => {
+  let ctx = null, master = null, muted = false;
+  let engOsc = null, engOsc2 = null, engGain = null, engFilter = null;
+  let windGain = null, skidGain = null, sirenOsc = null, sirenGain = null;
+  let lastCrashAt = 0, lastNearAt = 0, btn = null;
+  try { muted = localStorage.getItem('cp_muted') === '1'; } catch (e) {}
+  const clamp01 = v => Math.max(0, Math.min(1, v));
+  function noiseBuffer() {
+    const len = ctx.sampleRate * 2, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    return buf;
+  }
+  function loopNoise(filterType, freq, q) {
+    const src = ctx.createBufferSource(); src.buffer = noiseBuffer(); src.loop = true;
+    const f = ctx.createBiquadFilter(); f.type = filterType; f.frequency.value = freq; f.Q.value = q;
+    const g = ctx.createGain(); g.gain.value = 0;
+    src.connect(f); f.connect(g); g.connect(master); src.start();
+    return g;
+  }
+  function build() {
+    master = ctx.createGain(); master.gain.value = muted ? 0 : 0.9;
+    const comp = ctx.createDynamicsCompressor();
+    master.connect(comp); comp.connect(ctx.destination);
+    // engine: sawtooth + sub-square through a lowpass, pitch follows speed
+    engFilter = ctx.createBiquadFilter(); engFilter.type = 'lowpass'; engFilter.frequency.value = 700; engFilter.Q.value = 2;
+    engGain = ctx.createGain(); engGain.gain.value = 0;
+    engOsc = ctx.createOscillator(); engOsc.type = 'sawtooth'; engOsc.frequency.value = 55;
+    engOsc2 = ctx.createOscillator(); engOsc2.type = 'square'; engOsc2.frequency.value = 28;
+    const g2 = ctx.createGain(); g2.gain.value = 0.6;
+    engOsc.connect(engFilter); engOsc2.connect(g2); g2.connect(engFilter);
+    engFilter.connect(engGain); engGain.connect(master);
+    engOsc.start(); engOsc2.start();
+    windGain = loopNoise('bandpass', 500, 0.6);   // wind rush at speed
+    skidGain = loopNoise('bandpass', 1400, 6);    // tire squeal
+    // police siren: triangle wail, gain set by nearest-cop distance in update()
+    sirenOsc = ctx.createOscillator(); sirenOsc.type = 'triangle'; sirenOsc.frequency.value = 800;
+    const lfo = ctx.createOscillator(); lfo.type = 'sine'; lfo.frequency.value = 0.55;
+    const lfoGain = ctx.createGain(); lfoGain.gain.value = 170;
+    lfo.connect(lfoGain); lfoGain.connect(sirenOsc.frequency);
+    sirenGain = ctx.createGain(); sirenGain.gain.value = 0;
+    sirenOsc.connect(sirenGain); sirenGain.connect(master);
+    sirenOsc.start(); lfo.start();
+  }
+  function unlock() {
+    try {
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        ctx = new AC(); build();
+      }
+      if (ctx.state === 'suspended' || ctx.state === 'interrupted') ctx.resume();
+    } catch (e) {}
+  }
+  function tone(freq, dur, type, vol, delay, slideTo) {
+    try {
+      if (!ctx || muted) return;
+      const t = ctx.currentTime + (delay || 0);
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t + dur);
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(vol || 0.15, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
+    } catch (e) {}
+  }
+  function noiseBurst(dur, vol, freq, type) {
+    try {
+      if (!ctx || muted) return;
+      const t = ctx.currentTime;
+      const src = ctx.createBufferSource(); src.buffer = noiseBuffer();
+      const f = ctx.createBiquadFilter(); f.type = type || 'lowpass'; f.frequency.value = freq || 400;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(f); f.connect(g); g.connect(master);
+      src.start(t); src.stop(t + dur + 0.05);
+    } catch (e) {}
+  }
+  function setGain(g, v, tc) { if (g && ctx) { try { g.gain.setTargetAtTime(v, ctx.currentTime, tc || 0.08); } catch (e) {} } }
+  function update() {
+    try {
+      if (!ctx) return;
+      const isPaused = (typeof paused !== 'undefined' && paused);
+      const playing = state === 'play' && !isPaused;
+      const driving = playing && mode === 'drive' && playerCar;
+      const ratio = driving ? clamp01(Math.abs(playerCar.speed) / 67) : 0;
+      const pedal = driving ? clamp01(playerCar.pedalT || 0) : 0;
+      if (driving) {
+        const rpm = 52 + ratio * 185 + pedal * 28;
+        engOsc.frequency.setTargetAtTime(rpm, ctx.currentTime, 0.06);
+        engOsc2.frequency.setTargetAtTime(rpm / 2, ctx.currentTime, 0.06);
+        engFilter.frequency.setTargetAtTime(500 + ratio * 1600, ctx.currentTime, 0.1);
+      }
+      setGain(engGain, driving ? 0.045 + ratio * 0.055 + pedal * 0.025 : 0);
+      setGain(windGain, driving ? ratio * ratio * 0.11 : 0, 0.15);
+      const sliding = driving && (playerCar.skid || playerCar.wheelspin) && Math.abs(playerCar.speed) > 6;
+      setGain(skidGain, sliding ? 0.05 : 0, 0.05);
+      // siren: pursuit heat only, louder as the nearest cop closes in
+      let sirenVol = 0;
+      if (playing && wanted > 0 && gameMode !== 'explore' && !(playerCar && playerCar.isCop)) {
+        const anchor = mode === 'drive' && playerCar ? playerCar.mesh.position : (char ? char.position : null);
+        if (anchor) {
+          let nearest = 1e9;
+          for (const c of cars) {
+            if (c.kind !== 'cop' || c === playerCar) continue;
+            const d = Math.hypot(c.mesh.position.x - anchor.x, c.mesh.position.z - anchor.z);
+            if (d < nearest) nearest = d;
+          }
+          if (nearest < 95) sirenVol = 0.008 + clamp01(1 - nearest / 95) * 0.05;
+        }
+      }
+      setGain(sirenGain, sirenVol, 0.2);
+    } catch (e) {}
+  }
+  function silence() { setGain(engGain, 0, 0.03); setGain(windGain, 0, 0.03); setGain(skidGain, 0, 0.03); setGain(sirenGain, 0, 0.03); }
+  function refreshBtn() { if (btn) { btn.textContent = muted ? '🔇' : '🔊'; btn.title = muted ? 'Sound off — tap for sound' : 'Sound on — tap to mute'; } }
+  function toggleMute() {
+    try {
+      muted = !muted;
+      try { localStorage.setItem('cp_muted', muted ? '1' : '0'); } catch (e) {}
+      if (!muted) unlock();
+      if (master && ctx) master.gain.setTargetAtTime(muted ? 0 : 0.9, ctx.currentTime, 0.03);
+      refreshBtn();
+      if (!muted) tone(880, 0.09, 'sine', 0.12);
+    } catch (e) {}
+  }
+  // visible mute button (no existing sound setting in either build)
+  try {
+    btn = document.createElement('button');
+    btn.id = 'soundBtn'; btn.type = 'button';
+    const inStage = !!document.getElementById('pauseBtn'); // CrazyGames layout has pause/map top-left
+    btn.style.cssText = 'position:absolute;z-index:30;background:rgba(16,20,46,.85);color:#ffe9ad;border:1.5px solid rgba(245,197,66,.6);border-radius:999px;padding:7px 12px;font-size:15px;font-weight:800;cursor:pointer;top:10px;left:' + (inStage ? '202px' : '10px') + ';';
+    btn.addEventListener('click', e => { e.stopPropagation(); toggleMute(); });
+    const stage = document.getElementById('stage');
+    if (stage) stage.appendChild(btn);
+    refreshBtn();
+  } catch (e) {}
+  // unlock on first gesture anywhere; soft click on UI buttons
+  try {
+    document.addEventListener('pointerdown', unlock, { passive: true });
+    document.addEventListener('keydown', unlock);
+    document.addEventListener('click', e => {
+      try {
+        const b = e.target && e.target.closest ? e.target.closest('button') : null;
+        if (b && b.id !== 'soundBtn') { unlock(); tone(660, 0.06, 'triangle', 0.07); }
+      } catch (err) {}
+    });
+    document.addEventListener('visibilitychange', () => {
+      try {
+        if (!ctx) return;
+        if (document.hidden) { silence(); ctx.suspend(); }
+        else if (state === 'play') ctx.resume();
+      } catch (e) {}
+    });
+  } catch (e) {}
+  return {
+    unlock, update,
+    click() { tone(660, 0.06, 'triangle', 0.07); },
+    startBeep() { unlock(); tone(523, 0.11, 'square', 0.09); tone(659, 0.11, 'square', 0.09, 0.12); tone(784, 0.2, 'square', 0.11, 0.24); },
+    crash(amount) {
+      const now = performance.now(); if (now - lastCrashAt < 180) return; lastCrashAt = now;
+      const v = clamp01(0.25 + (amount || 5) / 40);
+      noiseBurst(0.28, v * 0.8, 320); tone(70, 0.3, 'sine', v * 0.7, 0, 38);
+    },
+    smash() { noiseBurst(0.16, 0.22, 900, 'bandpass'); },
+    nearMiss() {
+      const now = performance.now(); if (now - lastNearAt < 400) return; lastNearAt = now;
+      noiseBurst(0.22, 0.16, 1100, 'bandpass'); tone(990, 0.12, 'sine', 0.08, 0.02, 1320);
+    },
+    air() { tone(440, 0.35, 'sine', 0.08, 0, 880); },
+    wantedUp() { tone(1180, 0.07, 'square', 0.06); tone(1180, 0.07, 'square', 0.06, 0.1); },
+    gameOver(kind) {
+      silence();
+      if (kind === 'busted') { tone(392, 0.22, 'triangle', 0.16); tone(330, 0.22, 'triangle', 0.16, 0.24); tone(262, 0.45, 'triangle', 0.18, 0.48); }
+      else { noiseBurst(0.5, 0.5, 240); tone(196, 0.25, 'triangle', 0.16, 0.05); tone(147, 0.25, 'triangle', 0.16, 0.3); tone(98, 0.55, 'triangle', 0.18, 0.55); }
+    },
+    setPaused(on) { try { if (on) silence(); else unlock(); } catch (e) {} },
+    isMuted() { return muted; }
+  };
+})();
 // ============================== TEXTURES ==============================
 function buildingTexture(base, lit, rows, cols) {
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = 512;
@@ -416,7 +601,7 @@ function applyGround(car, dt) {
       const impact = -car.vyAir;
       p.y = gy; car.airborne = false; car.climbVy = 0;
       if (car === playerCar && mode === 'drive') {
-        if (car.airTime > 0.4) { const pts = Math.round(car.airTime * 120); cash += pts; addHeat(6); flash(`🕊️ AIR TIME ${car.airTime.toFixed(1)}s +$${pts}`); }
+        if (car.airTime > 0.4) { const pts = Math.round(car.airTime * 120); cash += pts; addHeat(6); CPSound.air(); flash(`🕊️ AIR TIME ${car.airTime.toFixed(1)}s +$${pts}`); }
         if (impact > 13) { damageCar((impact - 12) * 1.6, 'landing'); shake = Math.max(shake, 0.5); }
         else if (impact > 7) shake = Math.max(shake, 0.25);
       }
@@ -1196,12 +1381,13 @@ function collideProps(car, isPlayerCar) {
       s.alive = false;
       s.mesh.rotation.z = (Math.random() < 0.5 ? -1 : 1) * 1.35;
       s.mesh.position.y = -0.4;
-      if (isPlayerCar) { cash += 10; addHeat(5); flashSmall('🌴 +$10 property damage'); }
+      if (isPlayerCar) { CPSound.smash(); cash += 10; addHeat(5); flashSmall('🌴 +$10 property damage'); }
     }
   }
 }
 function damageCar(amount, what) {
   if (mode !== 'drive') return;
+  CPSound.crash(amount);
   if (playerCar && playerCar.isCop) return; // 🚓 police: infinite health
   health -= amount;
   if (health <= 35 && health + amount > 35) flashSmall('🔥 Your car is smoking!');
@@ -1214,7 +1400,7 @@ function addHeat(n, msgText) {
   const before = wanted;
   heat += n;
   wanted = heat <= 0 ? 0 : heat < 55 ? 1 : heat < 125 ? 2 : heat < 225 ? 3 : heat < 350 ? 4 : 5;
-  if (wanted > before && wanted > 0) { flash('⭐'.repeat(wanted) + ' WANTED LEVEL ' + wanted); if (msgText) $('msg').textContent = msgText; }
+  if (wanted > before && wanted > 0) { CPSound.wantedUp(); flash('⭐'.repeat(wanted) + ' WANTED LEVEL ' + wanted); if (msgText) $('msg').textContent = msgText; }
 }
 function flash(t) { const f = $('flashmsg'); f.textContent = t; f.style.opacity = 1; flashT = 1.7; }
 let smallFlashAt = 0;
@@ -1639,6 +1825,7 @@ function gameOver(kind) {
   releaseAllTch();
   if (state !== 'play') return;
   state = 'over';
+  CPSound.gameOver(kind);
   const ov = $('bigOverlay');
   ov.className = kind;
   $('bigText').textContent = kind === 'wasted' ? 'WASTED' : 'BUSTED';
@@ -1703,7 +1890,7 @@ function pickMode(m) {
   }
   const h = $('modeHelp'); if (h) h.textContent = MODE_HELP[m];
 }
-function start() { if (!playerCar) return; if (state === 'over') reset(); state = 'play'; $('restart').textContent = '↻ Restart'; if (gameMode === 'pursuit') flash('🚔 PURSUIT — you start wanted, and the heat NEVER cools off'); else if (gameMode === 'explore') flash('🧭 EXPLORE — no cops, no stars. Just drive.'); }
+function start() { if (!playerCar) return; CPSound.unlock(); CPSound.startBeep(); if (state === 'over') reset(); state = 'play'; $('restart').textContent = '↻ Restart'; if (gameMode === 'pursuit') flash('🚔 PURSUIT — you start wanted, and the heat NEVER cools off'); else if (gameMode === 'explore') flash('🧭 EXPLORE — no cops, no stars. Just drive.'); }
 // ============================== HUD + MINIMAP ==============================
 function hud() {
   $('starsHud').textContent = wanted > 0 ? '★'.repeat(wanted) + '☆'.repeat(5 - wanted) : '';
@@ -1799,6 +1986,7 @@ function renderFrame() {
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
+  CPSound.update();
   updateWeather(dt);
   const now = performance.now();
   // flashing cop lights
@@ -1895,7 +2083,7 @@ function animate() {
         const fd = rx * F.x + rz * F.z, lat = Math.abs(rx * R.x + rz * R.z);
         const d = Math.hypot(rx, rz);
         if (!t.counted && Math.abs(fd) < 3.2 && lat > 1.95 && lat < 3.6 && Math.abs(vF) > 19) {
-          t.counted = true; cash += 50; addHeat(4); flashSmall('😱 NEAR MISS +$50');
+          t.counted = true; cash += 50; addHeat(4); CPSound.nearMiss(); flashSmall('😱 NEAR MISS +$50');
         }
         if (d > 26) t.counted = false;
       }
