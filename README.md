@@ -33,6 +33,8 @@ Free browser games. One account for every game — no downloads, just play.
 
 ## Latest updates
 
+- **2026-12-22** — City Pursuit 3D **sound**: engine hum that follows speed, wind, tire skid, crash thud, start beeps, busted/wrecked stings, and a police siren that gets louder as cops close in, with a 🔊 mute button (remembered). Same sound in the CrazyGames package, ready for the Jan 10 submission reopening
+
 - **2026-12-19** — Admin players list fix: a bad save can no longer break admin commands, and a players-query failure now shows the real error instead of “That did not work.”
 
 - **2026-12-14** — **Comet Driver** new Featured game (Dylan video: AI learning to drive, use Comet): Rookie Arch track, 20 neural-net cars with sensor rays, generation/best-time HUD, live BRAIN panel (sees→thinks→does), best brain saved + mutated each generation, FOLLOW/MAP, 1-8x speed, DRIVE mode (arrows/WASD/touch)
