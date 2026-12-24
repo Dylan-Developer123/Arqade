@@ -275,6 +275,10 @@ async function main() {
     const pool = new Pool({
       connectionString: DATABASE_URL,
       ssl: { rejectUnauthorized: false }, // required by Neon and similar hosts
+      max: 10,
+      idleTimeoutMillis: 30000,
+      connectionTimeoutMillis: 10000,
+      keepAlive: true,
     });
     db = createPgDb(pool);
     await db.exec(SCHEMA_PG);
@@ -403,6 +407,13 @@ async function main() {
   app.use(express.json({ limit: '1mb', verify: (req, res, buf) => { if (req.url.startsWith('/api/stripe/webhook')) req.rawBody = buf; } }));
   app.use(cookieParser());
 
+  // DB-free health check (Elliot's white-screen fix, 2026-12-24): the
+  // keep-awake ping hits this so Render stays awake without touching Neon.
+  app.get('/healthz', (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.json({ ok: true });
+  });
+
   const isProd = process.env.NODE_ENV === 'production';
   function sessionCookieOptions() {
     return {
@@ -453,6 +464,11 @@ async function main() {
   // client stores the token it was given at sign-in and sends it back.
   app.use(async (req, res, next) => {
     req.user = null;
+    // Pages/static files never use req.user — only /api/* routes do (the
+    // Stripe webhook verifies its signature in-route). Skipping the session
+    // DB lookup here means a warm server serves the portal instantly even
+    // while Neon is still waking (Elliot's white-screen fix, 2026-12-24).
+    if (!req.path.startsWith('/api/') || req.path === '/api/stripe/webhook') return next();
     try {
       let token = req.cookies[SESSION_COOKIE];
       if (!(typeof token === 'string' && token.length === 64)) {
@@ -1751,12 +1767,21 @@ async function main() {
     res.type('image/svg+xml');
     res.sendFile(path.join(__dirname, 'public', 'favicon.svg'));
   });
+  // Cache headers (Elliot's white-screen fix, 2026-12-24): short max-age +
+  // stale-while-revalidate lets Safari show the cached portal instantly
+  // while a sleeping server wakes behind it, instead of white-screening on
+  // a revalidation check. HTML rechecks after 60s so updates land fast.
   app.use(express.static(path.join(__dirname, 'public'), {
     extensions: ['html'],
-    setHeaders: (res, filePath) => { if (/\.(html|js|css)$/.test(filePath)) res.setHeader('Cache-Control', 'no-cache'); }
+    setHeaders: (res, filePath) => {
+      if (/\.html$/i.test(filePath)) res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=86400');
+      else if (/\.(js|css)$/i.test(filePath)) res.setHeader('Cache-Control', 'public, max-age=300, stale-while-revalidate=86400');
+      else if (/\.(svg|png|jpe?g|gif|webp|ico)$/i.test(filePath)) res.setHeader('Cache-Control', 'public, max-age=86400');
+    }
   }));
   // SPA fallback: unknown non-API routes serve the game.
   app.get(/^\/(?!api(?:\/|$)).*/, (req, res) => {
+    res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=86400');
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
   });
   // Stray non-API POSTs (e.g. Safari resubmitting/restoring a form POST to /)
