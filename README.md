@@ -33,6 +33,8 @@ Free browser games. One account for every game — no downloads, just play.
 
 ## Latest updates
 
+- **2026-12-24** — White-screen speed fixes (Elliot searched the code, Dylan approved): pages no longer wait on a session database lookup before serving (only `/api/*` checks sign-in), new DB-free `/healthz` for keep-awake pings, Postgres pool timeouts, and cache headers (HTML 60s + stale-while-revalidate, JS/CSS 300s, images a day) so Safari can show the cached portal while the free server wakes. Keep-awake pings every 5 minutes, 6 AM–9 PM Pacific (Dylan's window)
+
 - **2026-12-23** — Fixed the white **“Cannot POST /”** page: a stray form POST to the portal (Safari resubmit/restore) now bounces back to the same page instead of the error screen. API routes untouched
 
 - **2026-12-22** — City Pursuit 3D **sound**: engine hum that follows speed, wind, tire skid, crash thud, start beeps, busted/wrecked stings, and a police siren that gets louder as cops close in, with a 🔊 mute button (remembered). Same sound in the CrazyGames package, ready for the Jan 10 submission reopening
