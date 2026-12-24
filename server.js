@@ -1756,8 +1756,23 @@ async function main() {
     setHeaders: (res, filePath) => { if (/\.(html|js|css)$/.test(filePath)) res.setHeader('Cache-Control', 'no-cache'); }
   }));
   // SPA fallback: unknown non-API routes serve the game.
-  app.get(/^\/(?!api\/).*/, (req, res) => {
+  app.get(/^\/(?!api(?:\/|$)).*/, (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
+  });
+  // Stray non-API POSTs (e.g. Safari resubmitting/restoring a form POST to /)
+  // used to land on Express's white "Cannot POST /" page (Dylan's screenshot,
+  // 2026-12-23). Elliot reviewed the repo, confirmed no client code POSTs
+  // outside /api/*, and supplied this insertion: bounce stray POSTs back to
+  // the same page as a normal GET (query kept, double-slash guarded), and
+  // unmatched API calls get a JSON 404 so fetch clients never get HTML.
+  app.post(/^\/(?!api(?:\/|$)|ws(?:\/|$)).*/, (req, res) => {
+    const target = req.path.startsWith('//') ? '/' : req.path;
+    const qIndex = req.originalUrl.indexOf('?');
+    const query = qIndex >= 0 ? req.originalUrl.slice(qIndex) : '';
+    res.redirect(303, target + query);
+  });
+  app.use('/api', (req, res) => {
+    res.status(404).json({ error: 'Not found.' });
   });
 
   const httpServer = app.listen(PORT, () => {
