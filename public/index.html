@@ -4,10 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Arqade — Play Free Games</title>
+<meta name="theme-color" content="#10101a">
+<meta name="description" content="Play free browser games by Meteor. Find racers, puzzles, arcade games and simulators, and save your favorites on this device.">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <style>html{background:#10101a}</style>
 <script>
-  // Error codes (Dylan's ask 2026-12-10, white-page hunt):
+  // Startup diagnostics for incomplete page loads
   // ARQ-NET-00 = pure white, no code shown: the page never arrived (connection/host).
   // ARQ-LOAD-01 = page arrived but never finished loading (this watchdog).
   // ARQ-JS-01 = a script crashed before the page finished loading.
@@ -106,6 +108,61 @@
     #header-signin { margin-left: auto; }
     header h1 { font-size: 21px; }
   }
+
+  [hidden] { display:none!important }
+  #header-signin { min-width:0; max-width:30vw; overflow:hidden; text-overflow:ellipsis }
+  #account-text { overflow-wrap:anywhere }
+  .library { display:grid; grid-template-columns:1fr minmax(240px,34%); gap:12px 20px; align-items:center; margin-bottom:22px }
+  .library-title { display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 14px }
+  .library-title h2 { font-size:clamp(24px,3.5vw,32px); letter-spacing:-.035em }
+  #entry-count { color:#bfc4dc; font-size:14px; font-variant-numeric:tabular-nums }
+  .library-search { display:flex; align-items:center; padding:0 12px; gap:9px; border:1px solid #565679; border-radius:13px; background:#121222; color:#c3c6dc }
+  .library-search:focus-within { border-color:#f5c542; box-shadow:0 0 0 3px #f5c54226 }
+  #library-query { flex:1; min-width:0; border:0; color:white; background:transparent; font:inherit; min-height:46px; outline:none }
+  #library-query::placeholder { color:#b2b5cc }
+  kbd { padding:2px 7px; border:1px solid #525472; border-radius:5px; color:#bcc1d9; font-size:13px }
+  .library-filter { display:flex; align-items:center; flex-wrap:wrap; gap:6px; grid-column:1/-1 }
+  .library button, #no-results button { border:1px solid #494965; background:#22223a; color:#e9eafd; border-radius:11px; min-height:42px; padding:8px 15px; font:600 14px system-ui; cursor:pointer }
+  .library button[aria-pressed=true], #no-results button { background:#f5c542; border-color:#f5c542; color:#151521 }
+  .library button:hover { border-color:#ffda6b }
+  .library-filter [data-group="Saved"] { margin-left:auto }
+  .shelf-entry { position:relative; display:flex; min-width:0 }
+  .shelf-entry .card { width:100% }
+  .shelf-entry .star { position:absolute; left:8px; top:8px; z-index:2; display:grid; place-items:center; width:40px; height:40px; background:#0e1023da; border:1px solid #ffffff73; border-radius:50%; color:#fff; cursor:pointer; font:23px/1 system-ui; box-shadow:0 2px 5px #0003 }
+  .star[aria-pressed=true] { background:#f5c542; color:#161423; border-color:#ffdb66 }
+  .star:hover { border-color:#ffdb66 }
+  .star:focus-visible, .library button:focus-visible, #no-results button:focus-visible, a:focus-visible, .like-game:focus-visible { outline:3px solid #ffd85c; outline-offset:3px }
+  #no-results { padding:40px 16px; display:grid; gap:12px; justify-items:center; text-align:center }
+  #no-results p, #storage-hint { color:#c6cae5; line-height:1.55 }
+  #storage-hint { grid-column:1/-1; font-size:13px }
+  #continueSlot:empty { display:none }
+  #catalog.filtered .grid { display:contents }
+  @media (max-width:800px){
+    header { padding:12px 16px; gap:10px }
+    header h1 { font-size:21px }
+    header p { display:none }
+    #header-signin { margin-left:auto }
+    #account-bar { padding:10px 16px!important; font-size:14px!important }
+    main { padding:20px 14px 40px }
+    .library { grid-template-columns:1fr; gap:12px }
+    .library-filter { gap:7px }
+    .library button { padding:8px 12px; font-size:13px }
+    .library-filter [data-group="Saved"] { margin-left:0 }
+    .library-search kbd { display:none }
+    .grid { gap:14px; grid-template-columns:repeat(auto-fill,minmax(min(100%,205px),1fr)) }
+  }
+  @media (max-width:480px){
+    header { gap:8px; padding:11px 13px }
+    header h1 { font-size:19px; letter-spacing:1px }
+    header div { font-size:10px!important; letter-spacing:1px!important }
+    #header-signin { font-size:14px }
+    .library-filter { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)) }
+    .library button { padding:7px 3px; font-size:13px }
+    .library-filter [data-group="Saved"] { grid-column:span 3 }
+    .section-title { font-size:18px }
+  }
+  @media(max-width:360px){ header div{display:none} }
+  @media(prefers-reduced-motion:reduce){ .card { transition:none } .card:hover,.card:active { transform:none } }
 </style>
 </head>
 <body>
@@ -239,6 +296,29 @@
   })();
 </script>
 <main>
+  <section id="library" class="library" aria-labelledby="library-heading" hidden>
+    <div class="library-title"><h2 id="library-heading">Library</h2><span id="entry-count" role="status"></span></div>
+    <label class="library-search">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input id="library-query" type="search" autocomplete="off" placeholder="Search games and apps" aria-label="Search games and apps" aria-keyshortcuts="/" maxlength="90">
+      <kbd aria-hidden="true">/</kbd>
+    </label>
+    <div class="library-filter" role="group" aria-label="Filter your library">
+      <button type="button" data-group="All" aria-pressed="true">All</button>
+      <button type="button" data-group="Driving" aria-pressed="false">Driving</button>
+      <button type="button" data-group="Arcade" aria-pressed="false">Arcade</button>
+      <button type="button" data-group="Puzzles" aria-pressed="false">Puzzles</button>
+      <button type="button" data-group="Simulation" aria-pressed="false">Simulation</button>
+      <button type="button" data-group="Apps" aria-pressed="false">Apps</button>
+      <button type="button" data-group="Saved" aria-pressed="false">★ Saved <span id="star-count">0</span></button>
+    </div>
+    <p id="storage-hint" role="status" hidden>Storage is unavailable. Stars will last only while this page is open.</p>
+  </section>
+  <section id="no-results" hidden>
+    <h2 id="empty-title">No matches</h2>
+    <p id="empty-guide">Try another search or clear the filters.</p>
+    <button id="show-library" type="button">Show everything</button>
+  </section>
   <div id="continueSlot" style="margin-bottom:18px;"></div>
   <script>
   (function () {
@@ -271,7 +351,8 @@
       try { list = JSON.parse(localStorage.getItem('arq_recent_games') || '[]'); } catch (e) { list = []; }
       if (!Array.isArray(list)) list = [];
       if (!list.length) { try { var old = JSON.parse(localStorage.getItem('arq_last_game') || 'null'); if (old && old.p) list = [old]; } catch (e) {} }
-      return list.filter(function (g) { return g && g.p && g.t; }).slice(0, 3);
+      return list.filter(function (g) { return g && typeof g.t==='string' && typeof g.p==='string' &&
+        (Object.prototype.hasOwnProperty.call(ART,g.p) || g.p==='/games/comet-driver'); }).slice(0, 3);
     }
     function record(p, t) {
       try {
@@ -318,6 +399,7 @@
     });
   })();
   </script>
+  <div id="catalog">
   <div class="section-title" id="featured">🔥 Featured — start with these</div>
   <div class="grid" style="margin-bottom:34px;">
     <a class="card" href="/games/pursuit3d">
@@ -376,7 +458,7 @@
     </a>
   </div>
 
-  <div class="section-title" id="more-games">🎲 More games</div>
+  <div class="section-title" id="more-games">🎲 More games and apps</div>
   <div class="grid">
     <a class="card" href="/games/chat">
       <div class="art"><svg viewBox="0 0 300 130" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="cv4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d2b3d"/><stop offset="1" stop-color="#071924"/></linearGradient></defs><rect width="300" height="130" fill="url(#cv4)"/><circle cx="262" cy="24" r="6" fill="#22c55e" stroke="#0d2b3d" stroke-width="2"/><rect x="26" y="20" width="122" height="34" rx="12" fill="#ffffff" opacity="0.14"/><polygon points="42,54 42,66 56,54" fill="#ffffff" opacity="0.14"/><rect x="40" y="31" width="82" height="6" rx="3" fill="#ffffff" opacity="0.55"/><rect x="40" y="42" width="54" height="6" rx="3" fill="#ffffff" opacity="0.35"/><rect x="140" y="62" width="136" height="34" rx="12" fill="#0ea5e9"/><polygon points="258,96 258,108 244,96" fill="#0ea5e9"/><rect x="154" y="73" width="90" height="6" rx="3" fill="#ffffff" opacity="0.85"/><rect x="154" y="84" width="58" height="6" rx="3" fill="#ffffff" opacity="0.6"/><rect x="28" y="84" width="58" height="25" rx="12" fill="#ffffff" opacity="0.14"/><g fill="#ffffff" opacity="0.75"><circle cx="44" cy="96" r="3.5"/><circle cx="58" cy="96" r="3.5"/><circle cx="72" cy="96" r="3.5"/></g><rect width="300" height="130" fill="url(#cvSheen)"/><rect width="300" height="130" fill="url(#cvVig)"/></svg></div>
@@ -410,7 +492,7 @@
       <div class="body">
         <span class="tag purple">FEEDBACK</span>
         <h2>Feedback</h2>
-        <p>Found a bug or got an idea? Send Dylan feedback right here — he reads everything, and you can watch its status.</p>
+        <p>Found a bug or have an idea? Send feedback to Meteor and track its status.</p>
         <span class="play">▶ Give feedback</span>
       </div>
     </a>
@@ -532,9 +614,121 @@
       </div>
     </a>
   </div>
-
+  </div>
 </main>
-<footer>More games coming soon 🛠️</footer>
+<footer>Star a game to save it on this device.</footer>
+<script>
+(function () {
+  'use strict';
+  const byId = id => document.getElementById(id);
+  const search = byId('library-query');
+  const groups = {
+    Driving:'pursuit3d racer comet-driver',
+    Arcade:'snake breakout flappy pong invaders lander',
+    Puzzles:'memory 2048 minesweeper word',
+    Simulation:'miner-cat-2 clicker clickersim bloxcraft',
+    Apps:'meteor shop chat browser settings feedback'
+  };
+  const aliases = {
+    pursuit3d:'city cars chase police racing', racer:'cars racing', 'comet-driver':'ai cars racing',
+    'miner-cat-2':'miner cat 2 digging', bloxcraft:'building blocks', lander:'moon space',
+    chat:'friends voice messages', shop:'orbs store', word:'words spelling', meteor:'assistant comet',
+    feedback:'ideas bugs support', memory:'match pairs'
+  };
+  const key = 'arq_library_stars_v1';
+  const norm = text => text.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+  const filters = Array.from(document.querySelectorAll('#library [data-group]'));
+  const sections = ['featured','more-games'].map(id => {
+    const title = byId(id);
+    return {title, grid:title.nextElementSibling};
+  });
+  let group = 'All';
+  function readStars() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(key) || '[]');
+      if (Array.isArray(parsed)) return new Set(parsed.filter(value => typeof value === 'string'));
+    } catch (_) { byId('storage-hint').hidden = false; }
+    return new Set();
+  }
+  let saved = readStars();
+  const entries = Array.from(document.querySelectorAll('main .grid a.card')).map(card => {
+    const path = card.getAttribute('href');
+    const slug = path.split('/').pop();
+    const name = card.querySelector('h2').textContent;
+    const category = Object.keys(groups).find(g => groups[g].split(' ').includes(slug)) || 'Arcade';
+    const words = norm([name,card.querySelector('.tag')?.textContent||'',card.querySelector('p')?.textContent||'',category,aliases[slug]||''].join(' '));
+    const wrap = document.createElement('div');
+    wrap.className = 'shelf-entry';
+    card.parentNode.insertBefore(wrap, card);
+    const star = document.createElement('button');
+    star.type = 'button';
+    star.className = 'star';
+    wrap.append(card, star);
+    star.addEventListener('click', () => {
+      if (saved.has(path)) saved.delete(path); else saved.add(path);
+      try { localStorage.setItem(key, JSON.stringify(Array.from(saved))); }
+      catch (_) { byId('storage-hint').hidden = false; }
+      update();
+      if (wrap.hidden) filters.find(b => b.dataset.group === group).focus({preventScroll:true});
+    });
+    return {wrap,card,star,path,name,words,category};
+  });
+  function update() {
+    const query = norm(search.value);
+    const parts = query.split(' ').filter(Boolean);
+    const active = group !== 'All' || !!query;
+    let matches = 0, favorites = 0;
+    entries.forEach(item => {
+      const pinned = saved.has(item.path);
+      if (pinned) favorites++;
+      const showGroup = group === 'All' || (group === 'Saved' ? pinned : item.category === group);
+      const show = showGroup && parts.every(word => item.words.includes(word));
+      item.wrap.hidden = !show;
+      if (show) matches++;
+      item.star.setAttribute('aria-pressed', String(pinned));
+      item.star.textContent = pinned ? '★' : '☆';
+      item.star.title = (pinned ? 'Unsave ' : 'Save ') + item.name;
+      item.star.setAttribute('aria-label', item.star.title);
+    });
+    filters.forEach(button => button.setAttribute('aria-pressed',String(button.dataset.group === group)));
+    byId('star-count').textContent = favorites;
+    byId('entry-count').textContent = active ? matches + (matches === 1 ? ' result' : ' results') : entries.length+' games and apps';
+    byId('continueSlot').hidden = active;
+    byId('catalog').className = active ? 'grid filtered' : '';
+    sections.forEach(({title,grid}) => {
+      grid.hidden = !grid.querySelector('.shelf-entry:not([hidden])');
+      title.hidden = active || grid.hidden;
+    });
+    const noStars = group === 'Saved' && !favorites;
+    byId('no-results').hidden = matches > 0;
+    byId('empty-title').textContent = noStars ? 'No saved games yet' : 'No matches';
+    byId('empty-guide').textContent = noStars ? 'Select the star on a game or app to keep it here on this device.' : 'Try another search or clear the filters.';
+  }
+  function reset() {
+    group = 'All'; search.value = ''; update(); search.focus();
+  }
+  filters.forEach(button => button.addEventListener('click',() => {group = button.dataset.group; update();}));
+  byId('show-library').addEventListener('click',reset);
+  search.addEventListener('input',update);
+  search.addEventListener('keydown',event => {
+    if (event.isComposing) return;
+    if (event.key === 'Escape') {event.preventDefault();reset();}
+    if (event.key === 'Enter') {
+      const found=entries.filter(item=>!item.wrap.hidden);
+      if(found.length===1)found[0].card.click();
+    }
+  });
+  document.addEventListener('keydown',event=>{
+    if(event.key!=='/' || event.isComposing || event.ctrlKey || event.metaKey || event.altKey ||
+       event.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName))return;
+    event.preventDefault();search.focus();
+  });
+  window.addEventListener('pageshow',() => {saved=readStars();update();});
+  window.addEventListener('storage',event => {if(event.key===key || event.key===null){saved=readStars();update();}});
+  update();
+  byId('library').hidden = false;
+})();
+</script>
 <script src="/games/admin-panel.js"></script>
   <script>
   // 👍 Game likes — one per player per game; counts are public, liking needs an account.
@@ -557,6 +751,7 @@
     var chips = {}; // game key -> {el, liked, count}
     function paint(c) {
       c.el.textContent = '👍 ' + c.count;
+      c.el.setAttribute('aria-pressed',String(c.liked));
       c.el.style.background = c.liked ? '#f5c542' : 'rgba(10,10,16,.78)';
       c.el.style.color = c.liked ? '#191920' : '#cfd2dc';
       c.el.style.borderColor = c.liked ? '#f5c542' : 'rgba(255,255,255,.28)';
@@ -567,14 +762,21 @@
       var art = card.querySelector('.art');
       if (!art) return;
       art.style.position = 'relative';
-      var chip = document.createElement('span');
+      var chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'like-game';
+      chip.setAttribute('aria-label', 'Like ' + card.querySelector('h2').textContent);
       chip.textContent = '👍 0';
       chip.style.cssText = 'position:absolute;top:8px;right:8px;background:rgba(10,10,16,.78);border:1.5px solid rgba(255,255,255,.28);border-radius:999px;padding:4px 11px;font-size:13.5px;font-weight:800;color:#cfd2dc;cursor:pointer;user-select:none;-webkit-user-select:none;';
-      art.appendChild(chip);
+      chip.style.minHeight = '38px';
+      chip.setAttribute('aria-pressed','false');
+      (card.closest('.shelf-entry') || art).appendChild(chip);
       var c = { el: chip, liked: false, count: 0 };
       chips[key] = c;
       chip.addEventListener('click', function (ev) {
         ev.preventDefault(); ev.stopPropagation();
+        if (chip.disabled) return;
+        chip.disabled = true;
         var wasLiked = c.liked, wasCount = c.count;
         c.liked = !c.liked;
         c.count = Math.max(0, c.count + (c.liked ? 1 : -1));
@@ -590,7 +792,7 @@
             c.liked = wasLiked; c.count = wasCount; paint(c);
             if (err && err.message === 'signin') showToast('🔒 Sign in to like games');
             else showToast('⚠️ Like did not save — try again');
-          });
+          }).finally(function () { chip.disabled = false; });
       });
     });
     fetch('/api/likes', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
