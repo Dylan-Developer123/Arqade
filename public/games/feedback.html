@@ -69,7 +69,7 @@
 <div id="fbBox">
   <div id="head">
     <h1>💌 Feedback <span class="ver">for Arqade</span></h1>
-    <p>Found a bug? Got an idea? Tell Dylan — he reads everything.</p>
+    <p>Found a bug or have an idea? Send feedback to Meteor.</p>
   </div>
   <div id="tabs">
     <button class="tabBtn on" id="tabSend">✍️ Send</button>
@@ -89,7 +89,7 @@
     <label class="lbl" for="gameSel">Which game?</label>
     <select id="gameSel"></select>
     <label class="lbl" for="msgBox">Your feedback</label>
-    <textarea id="msgBox" maxlength="1000" placeholder="Tell Dylan what's up…"></textarea>
+    <textarea id="msgBox" maxlength="1000" placeholder="What happened, or what would you like to see?"></textarea>
     <div id="charCount">0 / 1000</div>
     <button id="sendBtn">📨 Send feedback</button>
     <div id="sendMsg"></div>
@@ -187,7 +187,7 @@
       sendBtn.disabled = false;
       sendBtn.textContent = '📨 Send feedback';
       if (res.ok) {
-        sendMsg.textContent = '✅ Sent! Dylan can read it now. Track it in the 🙋 Mine tab.';
+        sendMsg.textContent = '✅ Feedback sent. Track its status in the 🙋 Mine tab.';
         msgBox.value = '';
         charCount.textContent = '0 / 1000';
       } else {
@@ -275,7 +275,7 @@
     } else {
       fetch('/api/meteor/my-requests').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
         var list = (j && j.requests) || [];
-        if (!list.length) { box.innerHTML = '<div class="empty">You haven\'t sent any pages yet. Build one in ☄️ Meteor AI\'s Code mode and tap 📨 Send to Dylan.</div>'; return; }
+        if (!list.length) { box.innerHTML = '<div class="empty">You haven\'t sent any pages yet. Build one in ☄️ Meteor AI\'s Code mode and tap 📨 Send for review.</div>'; return; }
         box.innerHTML = list.map(function (q) {
           var st = REQ_STATUS[q.status] || REQ_STATUS.pending;
           return '<div class="fbItem"><div class="top"><span>🛠</span>' +

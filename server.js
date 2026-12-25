@@ -1323,9 +1323,9 @@ async function main() {
     const slow = meteorThrottle(meteorRequestLog, req.user.id, 15000, 20);
     if (slow) return res.status(429).json({ error: slow });
     const pend = await db.prepare("SELECT COUNT(*) AS c FROM meteor_requests WHERE requester_id = ? AND status = 'pending'").get(req.user.id);
-    if (Number(pend.c) >= 5) return res.status(400).json({ error: 'You already have 5 requests waiting. Dylan needs to decide those first.' });
+    if (Number(pend.c) >= 5) return res.status(400).json({ error: 'You already have 5 requests waiting. Wait for a review before submitting more.' });
     const dupe = await db.prepare("SELECT id FROM meteor_requests WHERE slug = ? AND status = 'pending'").get(slug);
-    if (dupe) return res.status(409).json({ error: 'A page called "' + slug + '" is already waiting for Dylan.' });
+    if (dupe) return res.status(409).json({ error: 'A page called "' + slug + '" is already waiting for review.' });
     await db.prepare('INSERT INTO meteor_requests (requester_id, slug, code) VALUES (?, ?, ?)').run(req.user.id, slug, code);
     const row = await db.prepare('SELECT id FROM meteor_requests WHERE requester_id = ? ORDER BY id DESC LIMIT 1').get(req.user.id);
     res.json({ ok: true, id: Number(row.id) });

@@ -119,7 +119,7 @@
       if (pushSlug) {
         html += '<button class="pvBtn">👁 Preview</button>';
         if (canPublish && pushAvailable) html += '<button class="pushBtn">🚀 Push to site</button>';
-        if (!canPublish) html += '<button class="sendBtn">📨 Send to Dylan</button>';
+        if (!canPublish) html += '<button class="sendBtn">📨 Send for review</button>';
       }
     }
     d.innerHTML = html;
@@ -161,7 +161,7 @@
       }
       var sendBtn = d.querySelector('.sendBtn');
       if (sendBtn && pushSlug) {
-        armButton(sendBtn, '📨 Send to Dylan', 'Tap again to send 📨', function () {
+        armButton(sendBtn, '📨 Send for review', 'Tap again to send 📨', function () {
           sendBtn.disabled = true;
           sendBtn.textContent = '📨 Sending…';
           fetch('/api/meteor/request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slug: pushSlug, code: code }) }).then(function (r) {
@@ -169,15 +169,15 @@
           }).then(function (res) {
             if (res.ok) {
               sendBtn.textContent = '✅ Sent!';
-              botSay('📨 Sent to Dylan! He\'ll preview "/games/' + pushSlug + '" in the Feedback app\'s 🛠 Dev requests tab — ✅ and it goes live, ❌ and it doesn\'t. Your status shows in that tab too.', null, 300);
+              botSay('📨 Sent "/games/' + pushSlug + '" for review. Check Dev requests in the Feedback app for updates.', null, 300);
             } else {
               sendBtn.disabled = false;
-              sendBtn.textContent = '📨 Send to Dylan';
+              sendBtn.textContent = '📨 Send for review';
               botSay('⚠️ Couldn\'t send: ' + (res.j.error || 'try again in a bit.'), null, 300);
             }
           }).catch(function () {
             sendBtn.disabled = false;
-            sendBtn.textContent = '📨 Send to Dylan';
+            sendBtn.textContent = '📨 Send for review';
             botSay('⚠️ Send failed: no connection. Try again in a bit.', null, 300);
           });
         });
@@ -420,7 +420,7 @@
   var WMO = { 0: '☀️ Clear sky', 1: '🌤️ Mostly clear', 2: '⛅ Partly cloudy', 3: '☁️ Cloudy', 45: '🌫️ Foggy', 48: '🌫️ Foggy', 51: '🌦️ Light drizzle', 53: '🌦️ Drizzle', 55: '🌦️ Drizzle', 61: '🌧️ Light rain', 63: '🌧️ Rain', 65: '🌧️ Heavy rain', 66: '🌧️ Freezing rain', 67: '🌧️ Freezing rain', 71: '🌨️ Light snow', 73: '🌨️ Snow', 75: '🌨️ Heavy snow', 77: '🌨️ Snow grains', 80: '🌦️ Light showers', 81: '🌦️ Showers', 82: '🌦️ Heavy showers', 95: '⛈️ Thunderstorm', 96: '⛈️ Thunderstorm with hail', 99: '⛈️ Thunderstorm with hail' };
   function weatherReply(raw) {
     var cityM = raw.match(/weather\s+(?:in|for)\s+([a-zA-Z .'-]+)/i);
-    var city = cityM ? cityM[1].trim() : 'Ladera Ranch';
+    var city = cityM ? cityM[1].trim() : '';
     function show(lat, lon, name) {
       fetch('https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon + '&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&temperature_unit=fahrenheit&timezone=auto&forecast_days=2')
         .then(function (r) { return r.json(); })
@@ -444,7 +444,7 @@
         })
         .catch(function () { botSay('⚠️ I couldn\'t reach the weather service just now.', null, 100); });
     } else {
-      show(33.5634, -117.7081, 'Ladera Ranch');
+      botSay('Include a city in your request, like “weather in Toronto”.', null, 100);
     }
   }
 
@@ -467,8 +467,8 @@
     }
     if (/\b(hi|hello|hey|yo|sup)\b/.test(q) && q.length < 30) return 'Hey ' + myName + '! 👋 I\'m Meteor 1.2. Ask me for the weather, a timer, a joke, or throw some math at me.';
     if (q.indexOf('your name') >= 0 || q.indexOf('who are you') >= 0) return 'I\'m Meteor 1.2 ☄️ — Arqade\'s own AI, made by Meteor, the company behind Arqade. I chat, check the weather, run timers, keep your notes and to-dos, do math — and in Code mode I build whole playable games.';
-    if (q.indexOf('who made you') >= 0 || q.indexOf('who created you') >= 0 || q.indexOf('who built you') >= 0) return 'Meteor made me — that\'s Dylan\'s company, the one that runs Arqade. I\'m version 1.2 — now with a real code engine, live weather, timers, notes and to-dos — your daily AI.';
-    if (q.indexOf('dylan') >= 0) return 'Dylan is the owner of Arqade 👑 — he built this whole site and the company Meteor behind it.';
+    if (q.indexOf('who made you') >= 0 || q.indexOf('who created you') >= 0 || q.indexOf('who built you') >= 0) return 'Meteor built me for Arqade. I can help with game prototypes, weather, timers, notes and tasks.';
+    if (/who (?:made|owns|built|created|runs) arqade/.test(q)) return 'Arqade is a browser game site by Meteor.';
     if (q.indexOf('meteor') >= 0 && (q.indexOf('company') >= 0 || q.indexOf('business') >= 0)) return 'Meteor is the company behind Arqade — it runs Arqade and its other websites. And yes, it\'s also my name. ☄️';
     if (q.indexOf('joke') >= 0 || q.indexOf('funny') >= 0) { var j = JOKES[jokeIdx % JOKES.length]; jokeIdx++; return j; }
     if (q.indexOf('what games') >= 0 || q.indexOf('list') >= 0 && q.indexOf('game') >= 0 || q.indexOf('all the games') >= 0) {
@@ -581,7 +581,7 @@
   function codeTail() {
     return canPublish && pushAvailable
       ? ' Tap 👁 Preview to play it right here, or 🚀 Push to site and it goes live for real:'
-      : (!canPublish ? ' Tap 👁 Preview to play it right here, or 📨 Send to Dylan — he decides in the 💌 Feedback app:' : ' Tap 👁 Preview to play it right here:');
+      : (!canPublish ? ' Tap 👁 Preview to play it right here, or 📨 Send for review and track it in the 💌 Feedback app.' : ' Tap 👁 Preview to play it right here:');
   }
   function pageShell(name, bodyHtml, scriptJs) {
     return '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">\n<title>' + name + ' — Arqade</title>\n<style>\n' +
@@ -966,7 +966,7 @@ show(); draw(); requestAnimationFrame(step);`
     tip: '<input type="number" id="bill" placeholder="Bill $" style="padding:10px;"> <input type="number" id="pct" placeholder="Tip %" value="18" style="padding:10px;width:80px;">\n<button onclick="tipCalc()">Calculate</button>\n<p id="tipOut" style="font-weight:800;"></p>\n<script>\n  function tipCalc() {\n    var b = parseFloat(document.getElementById(\'bill\').value) || 0;\n    var p = parseFloat(document.getElementById(\'pct\').value) || 0;\n    var tip = b * p / 100;\n    document.getElementById(\'tipOut\').textContent = \'Tip: $\' + tip.toFixed(2) + \' · Total: $\' + (b + tip).toFixed(2);\n  }\n<\/script>'
   };
 
-  var CODE_HELP = '💻 Code mode 1.2 — I build REAL working code:\n• 🎮 FULL playable games (10 now!): snake, breakout, flappy, pong, clicker, reaction, memory, guessing, quiz, dice — try "make a breakout game" or "game page called Gem Clicker with a clicker game" (name a gem/cookie/star and the clicker uses it!)\n• 🏗 Page builder: "build a page with a navbar and a hero and a footer" — I assemble the pieces into one page\n• 🧩 Page pieces: navbar, hero, button ("make a gold button saying Play"), card, form, table, modal, gallery, accordion, carousel, tabs, dark mode toggle, footer\n• 🔍 "explain" + paste code — I walk through what it does\n• 🛠 "check" + paste code — I hunt for unbalanced braces and missing tags, and fix the easy ones\n• Utilities: "countdown code", "stopwatch code", "password generator code", "tip calculator code"\n• "portal card for Rocket Jump" · "gradient #ff0000 to #0000ff" · "encode hello world" · "count the words in this text"\nEvery game page gets a 👁 Preview so you can play it right here. The owner publishes with 🚀 Push; developer-tag players tap 📨 Send to Dylan — he previews it in the 💌 Feedback app Dev requests tab and taps ✅ or ❌.\nFor one-of-a-kind custom features, Baxter in your Muse chat still codes those live — I build from my 1.2 patterns.';
+  var CODE_HELP = '💻 Code mode 1.2 — I build REAL working code:\n• 🎮 FULL playable games (10 now!): snake, breakout, flappy, pong, clicker, reaction, memory, guessing, quiz, dice — try "make a breakout game" or "game page called Gem Clicker with a clicker game" (name a gem/cookie/star and the clicker uses it!)\n• 🏗 Page builder: "build a page with a navbar and a hero and a footer" — I assemble the pieces into one page\n• 🧩 Page pieces: navbar, hero, button ("make a gold button saying Play"), card, form, table, modal, gallery, accordion, carousel, tabs, dark mode toggle, footer\n• 🔍 "explain" + paste code — I walk through what it does\n• 🛠 "check" + paste code — I hunt for unbalanced braces and missing tags, and fix the easy ones\n• Utilities: "countdown code", "stopwatch code", "password generator code", "tip calculator code"\n• "portal card for Rocket Jump" · "gradient #ff0000 to #0000ff" · "encode hello world" · "count the words in this text"\nEvery game page gets a 👁 Preview so you can play it right here. The owner publishes with 🚀 Push; developer-tag players tap 📨 Send for review and check the Dev requests tab in Feedback.\nFor one-of-a-kind custom features, Baxter in your Muse chat still codes those live — I build from my 1.2 patterns.';
 
   function codeReply(raw) {
     var q = raw.toLowerCase();

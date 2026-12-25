@@ -82,7 +82,7 @@ function arqStorageAccess() {
   };
 })();
 // ---- Account sync: backgrounds + game progress follow the account ----
-// Dylan's rule (2026-11-28): for accounts, everything should save — including
+// Account rule (2026-11-28): for accounts, everything should save — including
 // backgrounds and game progress. Games keep using localStorage as their working
 // copy; this mirrors the keys that matter to /api/data so signing in on any
 // device brings them along. Mining Simulator progress already saves server-side
@@ -221,7 +221,7 @@ function arqApplyAppearance() {
 }
 try { arqApplyAppearance(); } catch (e) {}
 (async () => {
-  // ---- Global broadcast banner: Dylan's broadcast shows on EVERY game, for every player ----
+  // ---- Global broadcast banner: a broadcast shows on EVERY game, for every player ----
   // (Mining Simulator has its own built-in bar and doesn't load this file, so no double banner there.)
   if (!document.getElementById('broadcast-bar') && !document.getElementById('arq-broadcast-bar')) {
     const bstyle = document.createElement('style');
@@ -254,10 +254,10 @@ try { arqApplyAppearance(); } catch (e) {}
     document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBroadcast(); });
   }
 
-  // ---- Account required to play (Dylan's rule, 2026-11-09) ----
+  // ---- Account required to play (Account rule, 2026-11-09) ----
   // Guests opening any game page get this sign-in / create-account gate.
   // The portal stays open for browsing; Mining Simulator has its own gate and doesn't load this file.
-  // Squarespace-exact auth form (Dylan's pick, 2026-11-28): white card, centered
+  // Squarespace-exact auth form (2026-11-28): white card, centered
   // "Create Account" / "Sign In" title, First/Last name side by side, Email,
   // Create Password + Re-type Password, underline-only fields, no labels or helper
   // text, dark button, mode link under the button. Used by the play gate (blocking)
@@ -372,7 +372,7 @@ try { arqApplyAppearance(); } catch (e) {}
     if (document.getElementById('arq-play-gate')) return;
     makeAuthOverlay('arq-play-gate', { dismissible: false, backLink: true, startMode: 'signin', onSuccess: (tok) => { if (tok && ARQ_EMBEDDED) { try { history.replaceState(null, '', location.pathname + location.search + '#__arq=' + tok); } catch (e) {} } location.reload(); } });
   }
-  // Dylan's rule (2026-11-28): clicking Play Now as a guest pops the create/sign-in
+  // Account rule (2026-11-28): clicking Play Now as a guest pops the create/sign-in
   // form up immediately, right on the portal — after signing in you go straight
   // to the game you tapped.
   function showAuthPopup(targetHref) {
@@ -415,7 +415,7 @@ try { arqApplyAppearance(); } catch (e) {}
     }
     return;
   }
-  // (The old blocking 'Add your email' gate was removed 2026-11-28 at Dylan's word — accounts without an email are no longer stopped; email stays optional in Settings.)
+  // (The old blocking 'Add your email' gate was removed 2026-11-28 — accounts without an email are no longer stopped; email stays optional in Settings.)
   if (!(user.isAdmin || user.isModerator || user.isDeveloper || user.isOwner)) return;
 
   const css = `

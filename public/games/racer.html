@@ -171,7 +171,7 @@
   #tut{bottom:auto;top:58px;width:min(92%,470px)}
   @media (max-height:560px){#tut{top:46px}}
 
-  /* ===== v4 GUI: premium sunset-city glass (Dylan: nicer GUI) ===== */
+  /* ===== v4 GUI: premium sunset-city glass ===== */
   :root{--gold:#ffc94d;--gold2:#ff8a3d;--pink:#ff5d8f;--cyan:#53d8ff;--ink:#0a0d2b;--glass:linear-gradient(155deg,rgba(24,22,64,.82),rgba(10,10,36,.78));--line:rgba(255,201,77,.5)}
   body{font-family:"Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
   .ov .tag{color:var(--gold);letter-spacing:.34em;font-size:11px;text-shadow:0 2px 10px rgba(0,0,0,.7)}
@@ -231,7 +231,7 @@
   #grade{position:absolute;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse at 32% 38%,rgba(255,180,90,.16),transparent 55%),linear-gradient(180deg,rgba(70,40,120,.10),transparent 34%,transparent 72%,rgba(10,20,50,.20));}
 
 
-  /* ===== v6: 20 cars, emoji-free GUI, note-layout garage (Dylan 2026-12-12) ===== */
+  /* ===== v6: 20 cars, emoji-free GUI, note-layout garage (2026-12-12) ===== */
   .coin{display:inline-block;width:1.02em;height:1.02em;border-radius:50%;vertical-align:-.14em;margin:0 .12em;background:radial-gradient(circle at 35% 30%,#fff6c9 0%,#ffd95e 34%,#f5a623 68%,#b96a00 100%);border:2px solid #ffe98a;box-shadow:inset 0 0 0 2px rgba(160,90,0,.55),inset 0 -3px 5px rgba(120,60,0,.55),0 2px 6px rgba(0,0,0,.45);position:relative}
   .coin::after{content:"";position:absolute;inset:22%;border-radius:50%;border:2px solid rgba(150,85,0,.65)}
   .heart{width:19px;height:19px;vertical-align:-4px;margin:0 1px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}
@@ -281,7 +281,7 @@
   @media (max-width:820px){#garageGrid{grid-template-columns:168px 1fr 212px;gap:8px;padding:9px}.carrow .thumb{flex-basis:40px}.carrow .thumb svg{width:40px}#statsName{font-size:17px}}
   @media (max-height:560px){#garageGrid{padding:9px}.gpanel{padding:9px;border-radius:16px}#garageBank{top:50px}#previewName{bottom:8px}.statline{margin-bottom:6px}#statsDesc{margin-bottom:6px}.ov button#testDriveBtn,.ov button#buyBtn{padding:11px 8px;font-size:15.5px}#paintRow2 .swatch{width:27px!important;height:27px!important}}
 
-  /* v6.1 Dylan: spinning car sharp (no blur), scroll reaches car 20, car tabs 2x */
+  /* v6.1 spinning car sharp (no blur), scroll reaches car 20, car tabs 2x */
   #garageOv{backdrop-filter:none;-webkit-backdrop-filter:none;background:linear-gradient(90deg,rgba(6,5,26,.96) 0%,rgba(6,5,26,.72) 32%,rgba(6,5,26,.38) 50%,rgba(6,5,26,.72) 72%,rgba(6,5,26,.96) 100%)}
   #garageGrid{grid-template-columns:340px 1fr 252px}
   #carList{padding-bottom:28px;scroll-padding-bottom:28px}
@@ -300,19 +300,19 @@
   .gbtns{padding-bottom:18px}
   #statsPanel{overflow:hidden}
 
-  /* v6.5 Dylan: touch controls raised + 2x */
+  /* v6.5 touch controls raised + 2x */
   #touch{bottom:64px;padding:0 18px}
   #touch .cluster{gap:18px}
   #touch button{width:144px;height:144px;font-size:44px;border-width:3px}
   #touch button.wide{border-radius:72px;padding:0 36px;font-size:28px}
 
-  /* v6.6 Dylan: fullscreen keeps GUI */
+  /* v6.6 fullscreen keeps GUI */
   :fullscreen #wrap,:-webkit-full-screen #wrap{width:100vw;height:100dvh;max-width:none;border:none;border-radius:0}
   :fullscreen #hud,:-webkit-full-screen #hud{display:flex;z-index:50}
   :fullscreen .ov,:-webkit-full-screen .ov{z-index:55}
   :fullscreen #touch,:-webkit-full-screen #touch{z-index:56}
 
-  /* v6.7 Dylan: site pills above steering controls */
+  /* v6.7 site pills above steering controls */
   #arq-fs-btn{bottom:232px!important}
   #arq-orbs-pill{bottom:276px!important}
   #arq-pass-pill{bottom:320px!important}
@@ -470,7 +470,7 @@
   var bank=lsGet('turbo-bank',0), tune=lsGet('turbo-tune',0), paintIdx=lsGet('turbo-paint',0), paintsOwned=lsGet('turbo-paints',[0]);
   var PAINTS=[{n:'Crimson',c:0xa50d24,css:'#a50d24',cost:0},{n:'Solar Gold',c:0xf5c542,css:'#f5c542',cost:0},{n:'Ocean',c:0x0e7fd6,css:'#0e7fd6',cost:0},{n:'Violet Storm',c:0x7c3aed,css:'#7c3aed',cost:0},{n:'Mint Phantom',c:0x10b981,css:'#10b981',cost:0},{n:'Midnight Chrome',c:0x22242e,css:'#22242e',cost:0}];
   var TUNE_MAX=100; tune=Math.max(0,Math.min(tune,TUNE_MAX)); var BUILD='v7.6 · 2026.12.12'; var bestScore=lsGet('turbo-best',0);
-  // Dylan 2026-12-11: engine upgrades COST coins again; colors stay free; garage with different cars
+  // 2026-12-11: engine upgrades COST coins again; colors stay free; garage with different cars
   function tuneCost(lv){return 10+lv*2;} // Lv0->1: 10 coins ... Lv99->100: 208 coins
   function tuneCostN(n){var t=0;for(var i=0;i<n&&tune+i<TUNE_MAX;i++)t+=tuneCost(tune+i);return t;}
   var CARS=[
@@ -1291,7 +1291,7 @@
   // palm rows along the barriers
   for(var pli=0;pli<8;pli++){var pg4=new THREE.Group();propBuilders.palm(pg4);pg4.scale.set(1.25,1.45,1.25);
     pg4.position.x=(pli%2?1:-1)*(10.5+Math.random()*3);addMover(pg4,46*8,-pli*46+6);}
-  // ===== v6.9 Dylan: roadside area — sidewalks, grass, storefronts, billboards, parked cars =====
+  // ===== v6.9 roadside area — sidewalks, grass, storefronts, billboards, parked cars =====
   (function(){
     function groundTex(base,speck){var cv=document.createElement('canvas');cv.width=cv.height=256;var cx=cv.getContext('2d');cx.fillStyle=base;cx.fillRect(0,0,256,256);for(var i=0;i<6000;i++){cx.fillStyle=speck[i%2];cx.fillRect(Math.random()*256,Math.random()*256,2,2);}var t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;return t;}
     var walkTex=groundTex('#9aa0a8',['rgba(0,0,0,.12)','rgba(255,255,255,.10)']);walkTex.repeat.set(2,140);
@@ -1345,7 +1345,7 @@
     }
   })();
 
-  // v7.3 Dylan: cross roads between buildings
+  // v7.3 cross roads between buildings
   (function(){
     for(var ci=0;ci<8;ci++){
       var cg=new THREE.Group();
@@ -1393,7 +1393,7 @@
     return null;
   }
 
-  // Dylan rule: 3 cars can NOT block the road — always one open lane.
+  // Traffic rule: 3 cars can NOT block the road — always one open lane.
   function laneOccupied(li,z,win,ignore){
     for(var i=0;i<traffic.length;i++){var o=traffic[i];
       if(!o.active||o.crashed||o===ignore)continue;
@@ -1453,7 +1453,7 @@
   }
   function nearestLane(x) { var b = 0, bd = 1e9; for (var i = 0; i < 3; i++) { var d = Math.abs(LANES[i] - x); if (d < bd) { bd = d; b = i; } } return b; }
   function laneFree(li, z) { for (var i = 0; i < traffic.length; i++) { var o = traffic[i]; if (o.active && Math.abs(o.z - z) < 17 && Math.abs(o.x - LANES[li]) < 1.6) return false; } return true; }
-  // Dylan bug: traffic must never lane-change into the player. A lane is unsafe if the
+  // Traffic fix: traffic must never lane-change into the player. A lane is unsafe if the
   // player is in/steering into it within a speed-scaled danger zone around the car.
   function playerBlocksLane(laneX, carZ, carSpeed) {
     var closing = speed - carSpeed; // >0: player catching up
@@ -1641,7 +1641,7 @@
     sfx('near'); spawnParticles(playerX,0.7,1.5,14,0xffd95e,5,3);
   }
 
-  // ---- 100 different crashes (Dylan) ----
+  // ---- 100 different crashes ----
   // 10 crash styles x 10 variants = 100 named outcomes. Each id has its own
   // roll/pitch/yaw turns, bounce, slide, final pose, smoke/sparks, shake, sound pitch.
   var CRASH_STYLES=['Barrel Roll','End-over-End Flip','Flat Spin','Corkscrew','Roof Slide','Side Slam','Cartwheel','Bounce Flip','Backwards Slide','Pancake Landing'];
