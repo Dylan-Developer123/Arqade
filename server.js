@@ -1323,9 +1323,9 @@ async function main() {
     const slow = meteorThrottle(meteorRequestLog, req.user.id, 15000, 20);
     if (slow) return res.status(429).json({ error: slow });
     const pend = await db.prepare("SELECT COUNT(*) AS c FROM meteor_requests WHERE requester_id = ? AND status = 'pending'").get(req.user.id);
-    if (Number(pend.c) >= 5) return res.status(400).json({ error: 'You already have 5 requests waiting. Wait for a review before submitting more.' });
+    if (Number(pend.c) >= 5) return res.status(400).json({ error: 'You already have 5 requests waiting. Dylan needs to decide those first.' });
     const dupe = await db.prepare("SELECT id FROM meteor_requests WHERE slug = ? AND status = 'pending'").get(slug);
-    if (dupe) return res.status(409).json({ error: 'A page called "' + slug + '" is already waiting for review.' });
+    if (dupe) return res.status(409).json({ error: 'A page called "' + slug + '" is already waiting for Dylan.' });
     await db.prepare('INSERT INTO meteor_requests (requester_id, slug, code) VALUES (?, ?, ?)').run(req.user.id, slug, code);
     const row = await db.prepare('SELECT id FROM meteor_requests WHERE requester_id = ? ORDER BY id DESC LIMIT 1').get(req.user.id);
     res.json({ ok: true, id: Number(row.id) });
@@ -1771,17 +1771,39 @@ async function main() {
   // stale-while-revalidate lets Safari show the cached portal instantly
   // while a sleeping server wakes behind it, instead of white-screening on
   // a revalidation check. HTML rechecks after 60s so updates land fast.
+  // SEO (2026-12-31): the 100 unlinked micro-remix shells stay playable by
+  // direct link (Dylan's delete/gate/leave decision is still open) but must
+  // not be indexed — they are thin near-duplicates. Identified by the
+  // MICRO_SLUG marker in each shell, scanned once at startup.
+  const microPages = new Set();
+  try {
+    for (const f of fs.readdirSync(path.join(__dirname, 'public', 'games'))) {
+      if (!f.endsWith('.html')) continue;
+      const body = fs.readFileSync(path.join(__dirname, 'public', 'games', f), 'utf8');
+      if (body.includes('MICRO_SLUG')) microPages.add(f);
+    }
+  } catch (e) { console.error('micro page scan failed:', e.message); }
   app.use(express.static(path.join(__dirname, 'public'), {
     extensions: ['html'],
     setHeaders: (res, filePath) => {
       if (/\.html$/i.test(filePath)) res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=86400');
       else if (/\.(js|css)$/i.test(filePath)) res.setHeader('Cache-Control', 'public, max-age=300, stale-while-revalidate=86400');
       else if (/\.(svg|png|jpe?g|gif|webp|ico)$/i.test(filePath)) res.setHeader('Cache-Control', 'public, max-age=86400');
+      else if (/\.(txt|xml)$/i.test(filePath)) res.setHeader('Cache-Control', 'public, max-age=3600');
+      if (microPages.has(path.basename(filePath))) res.setHeader('X-Robots-Tag', 'noindex');
     }
   }));
-  // SPA fallback: unknown non-API routes serve the game.
+  // Unknown non-API routes are a real 404 (SEO fix, 2026-12-31; Elliot
+  // reviewed: no pushState/client routing, nothing legitimate depends on
+  // the old fallback 200). Every real page is a static file served above
+  // (portal, /miner-cat-2, /games/*, robots.txt, sitemap.xml), so the old
+  // fallback only created soft-404s — /robots.txt, /sitemap.xml and every
+  // typo URL returned the portal with a 200. Body and cache header are
+  // unchanged from the old fallback; only the status is now honest, so a
+  // mistyped link still lands on the visible portal.
   app.get(/^\/(?!api(?:\/|$)).*/, (req, res) => {
     res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=86400');
+    res.status(404);
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
   });
   // Stray non-API POSTs (e.g. Safari resubmitting/restoring a form POST to /)
